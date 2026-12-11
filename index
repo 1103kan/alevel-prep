@@ -1,0 +1,2978 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>A-Level Prep Studio Pro — 82 Eng • 81 Thai • 70 Soc</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #131a2a;
+            --bg-subtle: #1c253b;
+            --border-color: #283552;
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+        }
+        html.light {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --border-color: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+        }
+        body {
+            font-family: 'Sarabun', 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            transition: background-color 0.25s, color 0.25s;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Anuphan', 'Inter', sans-serif;
+        }
+        .font-eng {
+            font-family: 'Inter', sans-serif;
+        }
+        .app-card {
+            background-color: var(--bg-card);
+            border-color: var(--border-color);
+        }
+        .app-subtle {
+            background-color: var(--bg-subtle);
+            border-color: var(--border-color);
+        }
+        /* 3D Flashcard Flip */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1); }
+        .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* Sentence & Word Interactive Tokens */
+        .sent-unit {
+            border-radius: 0.45rem;
+            padding: 2px 4px;
+            transition: all 0.15s ease;
+            border: 1.5px solid transparent;
+        }
+        .sent-unit.selected {
+            background-color: rgba(139, 92, 246, 0.22);
+            border-color: #8b5cf6;
+        }
+        .sent-unit.clue-radar {
+            background-color: rgba(16, 185, 129, 0.25);
+            border-color: #10b981;
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+        .word-token {
+            cursor: pointer;
+            border-radius: 3px;
+            padding: 0 2px;
+            transition: background-color 0.12s;
+        }
+        .word-token:hover, .word-token:active {
+            background-color: rgba(251, 191, 36, 0.35);
+            color: #fbbf24;
+        }
+        .hl-yellow { background-color: rgba(250, 204, 21, 0.35); border-bottom: 2px solid #facc15; cursor: pointer; }
+        .hl-blue { background-color: rgba(56, 189, 248, 0.32); border-bottom: 2px solid #38bdf8; cursor: pointer; }
+        .hl-pink { background-color: rgba(244, 63, 94, 0.32); border-bottom: 2px solid #f43f5e; cursor: pointer; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+
+        /* Modal Body Lock */
+        body.modal-open { overflow: hidden; }
+    </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+    <!-- TOP STICKY NAVIGATION -->
+    <header class="sticky top-0 z-40 app-card border-b backdrop-blur-md bg-opacity-95">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('dashboard')">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-amber-500 flex items-center justify-center text-white font-heading font-extrabold text-base shadow-lg">
+                    A+
+                </div>
+                <div>
+                    <div class="font-heading font-bold text-sm sm:text-base leading-tight flex items-center gap-1.5">
+                        A-Level Prep Studio <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-400 font-bold">PRO</span>
+                    </div>
+                    <div class="text-[11px] opacity-65 hidden sm:block">82 Eng • 81 Thai • 70 Soc</div>
+                </div>
+            </div>
+
+            <!-- Desktop Main Nav -->
+            <nav class="hidden lg:flex items-center gap-1 app-subtle p-1 rounded-xl border">
+                <button onclick="switchView('dashboard')" id="nav-dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-bold bg-indigo-600 text-white">📊 แดชบอร์ด</button>
+                <button onclick="switchView('exam')" id="nav-exam" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-semibold hover:opacity-80">🎯 สนามฝึกสอบ</button>
+                <button onclick="switchView('vocab')" id="nav-vocab" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-semibold hover:opacity-80">🃏 คลังศัพท์ & เป้าหมาย</button>
+                <button onclick="switchView('vault')" id="nav-vault" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-semibold hover:opacity-80">📌 สมุดจุดกันตาย</button>
+                <button onclick="switchView('sandbox')" id="nav-sandbox" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-semibold hover:opacity-80">🧪 สนามทดลอง</button>
+            </nav>
+
+            <!-- Right Utilities -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- Dual Timer / Bell Mode Pill -->
+                <div class="flex items-center gap-1.5 app-subtle border px-2.5 py-1.5 rounded-xl">
+                    <button onclick="toggleTimerRun()" id="timer-play-btn" class="text-emerald-400 hover:scale-110 transition" title="เริ่ม/หยุดจับเวลา">
+                        <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <span id="global-timer-display" onclick="toggleTimerMode()" class="font-mono font-bold text-xs sm:text-sm cursor-pointer select-none" title="คลิกเพื่อสลับ Pomodoro / สอบจริง 90 นาที">25:00</span>
+                    <button onclick="toggleBellMode()" id="bell-mode-btn" class="opacity-65 hover:opacity-100" title="โหมดซ่อนตัวเลขนาฬิกา (เตือนเสียงกริ่ง 15 และ 5 นาทีสุดท้าย)">
+                        <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Cheat Sheet -->
+                <button onclick="openModal('cheatsheet-modal')" class="p-2 rounded-xl app-subtle border hover:border-amber-400 transition" title="โพยจุดตาย & คู่แฝดชวนสับสน">
+                    <i data-lucide="book-open-check" class="w-4 h-4 text-amber-400"></i>
+                </button>
+
+                <!-- Cloud Account Status Button -->
+                <button onclick="openModal('account-modal')" id="header-account-btn" class="px-2.5 py-2 rounded-xl app-subtle border hover:border-emerald-400 transition text-xs font-heading font-bold flex items-center gap-1.5" title="บัญชีคลาวด์ซิงก์ข้ามเครื่อง">
+                    <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="header-account-label" class="hidden sm:inline">เข้าสู่ระบบ</span>
+                </button>
+
+                <!-- Import / Sync -->
+                <button onclick="openModal('import-sync-modal')" class="px-2.5 py-2 rounded-xl bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-600/30 transition text-xs font-heading font-bold flex items-center gap-1">
+                    <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">นำเข้า / ซิงก์</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" class="p-2 rounded-xl app-subtle border hover:opacity-80" title="สลับโหมดมืด/สว่าง">
+                    <i data-lucide="sun-moon" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-6">
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Top Hero: Countdown & Daily Smart Queue -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <!-- Countdown & Auto-Pacing -->
+                <div class="lg:col-span-5 app-card p-5 rounded-2xl border space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <i data-lucide="calendar-clock" class="w-4 h-4"></i> นับถอยหลังวันสอบ A-Level
+                        </span>
+                        <input type="date" id="exam-date-input" onchange="updateExamDate(this.value)" class="text-xs app-subtle border rounded-lg px-2 py-1 font-mono">
+                    </div>
+                    <div class="flex items-baseline gap-3">
+                        <div class="text-4xl font-heading font-extrabold text-indigo-400" id="countdown-days">60</div>
+                        <div class="text-sm opacity-80">วันสุดท้ายก่อนลงสนามจริง</div>
+                    </div>
+                    <div class="p-3 rounded-xl app-subtle border text-xs space-y-1">
+                        <div class="font-heading font-bold text-emerald-400">🎯 โควตาขั้นต่ำวันนี้ (Auto-Pacing):</div>
+                        <div id="daily-quota-text" class="opacity-85">ทำโจทย์ 15 ข้อ + ทวนศัพท์ 10 คำ + เก็บจุดกันตาย 2 ข้อ</div>
+                    </div>
+                </div>
+
+                <!-- Smart Daily Queue & Quick Actions -->
+                <div class="lg:col-span-7 app-card p-5 rounded-2xl border flex flex-col justify-between gap-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-heading font-bold text-lg flex items-center gap-2">
+                                <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i> ภารกิจวันนี้ (Smart Daily Queue)
+                            </h2>
+                            <p class="text-xs opacity-75">จัดคิวทบทวนอัตโนมัติจากศัพท์ที่ใกล้ลืม + ข้อสอบที่เคยเดาถูก + จุดกันตายที่ค้าง</p>
+                        </div>
+                        <button onclick="startDailyWarmup()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-heading font-bold text-xs shadow-lg hover:brightness-105 transition shrink-0">
+                            ⚡ เริ่มทวนด่วน 5 นาที
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 text-center">
+                        <div onclick="switchView('vocab')" class="cursor-pointer p-3 rounded-xl app-subtle border hover:border-amber-400 transition">
+                            <div class="text-xl font-heading font-extrabold text-amber-400" id="dash-due-vocab">0</div>
+                            <div class="text-[11px] opacity-75">ศัพท์ถึงรอบทวน</div>
+                        </div>
+                        <div onclick="switchView('vault')" class="cursor-pointer p-3 rounded-xl app-subtle border hover:border-rose-400 transition">
+                            <div class="text-xl font-heading font-extrabold text-rose-400" id="dash-trap-count">0</div>
+                            <div class="text-[11px] opacity-75">จุดกันตาย & เดาถูก</div>
+                        </div>
+                        <div onclick="openModal('stamina-modal')" class="cursor-pointer p-3 rounded-xl app-subtle border hover:border-indigo-400 transition">
+                            <div class="text-xl font-heading font-extrabold text-indigo-400" id="dash-streak-count">1 🔥</div>
+                            <div class="text-[11px] opacity-75">ซ้อมความอึด / Streak</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TCAS Score Gap Tracker -->
+            <div class="app-card p-5 rounded-2xl border space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-heading font-bold text-base flex items-center gap-2">
+                            <i data-lucide="target" class="w-4 h-4 text-emerald-400"></i> TCAS Score Gap Tracker (ระยะห่างคะแนนเป้าหมาย)
+                        </h3>
+                        <p class="text-xs opacity-70">ตั้งคะแนนเป้าหมายแต่ละวิชา ระบบจะคำนวณจำนวนข้อที่ต้องเก็บเพิ่มจากความแม่นยำล่าสุด</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openModal('mock-builder-modal')" class="px-3 py-1.5 rounded-xl app-subtle border hover:border-indigo-400 text-xs font-heading font-bold">
+                            🧩 จัดชุดสอบผสม (Mock)
+                        </button>
+                        <button onclick="openModal('stamina-modal')" class="px-3 py-1.5 rounded-xl app-subtle border hover:border-purple-400 text-xs font-heading font-bold">
+                            🏋️ ซ้อมความอึดติดกัน
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="tcas-gap-cards">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Blueprint Overview & Quick Entry -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- 82 Eng -->
+                <div class="app-card p-5 rounded-2xl border space-y-3 hover:border-sky-500/60 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-heading font-bold text-xs">A-Level 82 Eng</span>
+                        <span class="text-xs opacity-65">80 ข้อ • 90 นาที • 4 ตัวเลือก</span>
+                    </div>
+                    <h4 class="font-heading font-bold text-base">ภาษาอังกฤษ</h4>
+                    <ul class="text-xs opacity-80 space-y-1">
+                        <li>• Part 1: Listening & Speaking (20 ข้อ)</li>
+                        <li>• Part 2: Reading Skill 5 แนว (40 ข้อ)</li>
+                        <li>• Part 3: Writing Completion & Org (20 ข้อ)</li>
+                    </ul>
+                    <button onclick="enterSubjectExam('eng')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-heading font-bold text-xs transition">
+                        เข้าฝึกทำข้อสอบ 82 Eng →
+                    </button>
+                </div>
+
+                <!-- 81 Thai -->
+                <div class="app-card p-5 rounded-2xl border space-y-3 hover:border-amber-500/60 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 font-heading font-bold text-xs">A-Level 81 Thai</span>
+                        <span class="text-xs opacity-65">50 ข้อ • 90 นาที • 5 ตัวเลือก</span>
+                    </div>
+                    <h4 class="font-heading font-bold text-base">ภาษาไทย (ครบ 27 หัวข้อย่อย)</h4>
+                    <ul class="text-xs opacity-80 space-y-1">
+                        <li>• การอ่าน (7 หัวข้อ) & การเขียน (7 หัวข้อ)</li>
+                        <li>• การพูด-การฟัง (3 หัวข้อ)</li>
+                        <li>• หลักการใช้ภาษา & ราชาศัพท์ (10 หัวข้อ)</li>
+                    </ul>
+                    <button onclick="enterSubjectExam('thai')" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-heading font-bold text-xs transition">
+                        เข้าฝึกทำข้อสอบ 81 Thai →
+                    </button>
+                </div>
+
+                <!-- 70 Soc -->
+                <div class="app-card p-5 rounded-2xl border space-y-3 hover:border-emerald-500/60 transition">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-heading font-bold text-xs">A-Level 70 Soc</span>
+                        <span class="text-xs opacity-65">50 ข้อ • 90 นาที • 5 ตัวเลือก</span>
+                    </div>
+                    <h4 class="font-heading font-bold text-base">สังคมศึกษา (5 สาระหลัก)</h4>
+                    <ul class="text-xs opacity-80 space-y-1">
+                        <li>• ศาสนา (10) • หน้าที่พลเมือง (10)</li>
+                        <li>• เศรษฐศาสตร์ (10) • ประวัติศาสตร์ (10)</li>
+                        <li>• ภูมิศาสตร์ & สิ่งแวดล้อม (10)</li>
+                    </ul>
+                    <button onclick="enterSubjectExam('soc')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-heading font-bold text-xs transition">
+                        เข้าฝึกทำข้อสอบ 70 Soc →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 2: EXAM ARENA ==================== -->
+        <section id="view-exam" class="hidden space-y-4">
+            <!-- Exam Control Bar -->
+            <div class="app-card p-4 rounded-2xl border space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- Subject Tabs -->
+                    <div class="flex gap-1.5">
+                        <button onclick="selectExamSubject('eng')" id="sub-tab-eng" class="px-3.5 py-2 rounded-xl font-heading font-bold text-xs bg-sky-600 text-white">82 Eng</button>
+                        <button onclick="selectExamSubject('thai')" id="sub-tab-thai" class="px-3.5 py-2 rounded-xl font-heading font-bold text-xs app-subtle border">81 Thai</button>
+                        <button onclick="selectExamSubject('soc')" id="sub-tab-soc" class="px-3.5 py-2 rounded-xl font-heading font-bold text-xs app-subtle border">70 Soc</button>
+                    </div>
+
+                    <!-- 3 Difficulty Levels -->
+                    <div class="flex items-center gap-1 app-subtle p-1 rounded-xl border">
+                        <button onclick="setExamLevel(1)" id="lvl-btn-1" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold">Lv.1 ปูพื้นฐาน</button>
+                        <button onclick="setExamLevel(2)" id="lvl-btn-2" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-indigo-600 text-white">Lv.2 เสมือนจริง</button>
+                        <button onclick="setExamLevel(3)" id="lvl-btn-3" class="px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold">Lv.3 ดักจุดตาย</button>
+                    </div>
+
+                    <!-- Special Exam Modes -->
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button onclick="toggleSkimmingMode()" id="skim-btn" class="px-3 py-1.5 rounded-xl app-subtle border hover:border-amber-400 text-xs font-heading font-semibold flex items-center gap-1">
+                            <i data-lucide="eye" class="w-3.5 h-3.5 text-amber-400"></i> กวาดสายตา 45 วิ
+                        </button>
+                        <button onclick="generateAIExamQuestion()" id="btn-ai-gen-q" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-heading font-bold flex items-center gap-1 shadow">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI ออกโจทย์แนวนี้
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Blueprint Part & Subtopic Filter -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2 border-t border-slate-700/40">
+                    <div class="sm:col-span-5">
+                        <select id="exam-part-select" onchange="onPartSelectChange()" class="w-full app-subtle border rounded-xl px-3 py-2 text-xs font-heading font-semibold"></select>
+                    </div>
+                    <div class="sm:col-span-4">
+                        <select id="exam-subtopic-select" onchange="filterAndRenderQuestion()" class="w-full app-subtle border rounded-xl px-3 py-2 text-xs font-heading"></select>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <select id="exam-year-tag-filter" onchange="filterAndRenderQuestion()" class="w-full app-subtle border rounded-xl px-3 py-2 text-xs font-heading">
+                            <option value="ALL">ทุกชุด / ทุกปีข้อสอบ</option>
+                            <option value="67">ข้อสอบแนวปี 67</option>
+                            <option value="66">ข้อสอบแนวปี 66</option>
+                            <option value="IMPORTED">ข้อสอบเก่าที่อัปโหลด</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4" id="exam-workspace">
+                <!-- Left: Passage / Context & Tools -->
+                <div class="lg:col-span-7 app-card p-5 rounded-2xl border space-y-4">
+                    <!-- Top Toolbar for Passage -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/40">
+                        <div class="flex items-center gap-1.5">
+                            <span id="q-badge-info" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs font-heading font-bold">ข้อที่ 1</span>
+                            <span id="q-retry-history-badge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-heading font-bold"></span>
+                        </div>
+
+                        <!-- Interactive Reading Tools -->
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <!-- Tap Mode Switcher (Word vs Sentence) -->
+                            <div class="flex app-subtle border rounded-xl p-0.5 text-[11px] font-heading font-bold">
+                                <button onclick="setTapMode('word')" id="tap-mode-word" class="px-2 py-1 rounded-lg bg-amber-400 text-slate-950">👆 แตะศัพท์</button>
+                                <button onclick="setTapMode('sentence')" id="tap-mode-sentence" class="px-2 py-1 rounded-lg opacity-75">✂️ แตะประโยค</button>
+                            </div>
+
+                            <!-- Sentence Picker Modal Button -->
+                            <button onclick="openSentencePickerModal()" class="px-2.5 py-1.5 rounded-xl bg-purple-600/25 border border-purple-500/40 text-purple-300 hover:bg-purple-600/40 text-xs font-heading font-bold flex items-center gap-1">
+                                🔍 ชำแหละประโยค
+                            </button>
+
+                            <!-- Quick Capture Word -->
+                            <button onclick="openInstantVocabCapture()" class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 hover:bg-amber-400/30 text-xs font-heading font-bold">
+                                ➕ เก็บศัพท์
+                            </button>
+
+                            <!-- Optional 2-Person Dialogue Audio (82 Eng Conversation) -->
+                            <button onclick="toggleDialogueAudio()" id="dialogue-audio-btn" class="hidden px-2.5 py-1.5 rounded-xl app-subtle border hover:border-sky-400 text-xs font-heading font-bold flex items-center gap-1">
+                                <i data-lucide="volume-2" class="w-3.5 h-3.5 text-sky-400"></i> ฟังเสียงสนทนา
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Highlight Color Palette & Undo -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-1.5">
+                            <span class="opacity-65 text-[11px]">ไฮไลท์ประโยคที่เลือก:</span>
+                            <button onclick="applyHighlightToSelected('hl-yellow')" class="w-5 h-5 rounded-full bg-yellow-400 border border-white/40" title="เหลือง: คำศัพท์/ใจความสำคัญ"></button>
+                            <button onclick="applyHighlightToSelected('hl-blue')" class="w-5 h-5 rounded-full bg-sky-400 border border-white/40" title="ฟ้า: ประโยคหลักฐาน"></button>
+                            <button onclick="applyHighlightToSelected('hl-pink')" class="w-5 h-5 rounded-full bg-rose-500 border border-white/40" title="ชมพู: จุดหลอก/คำเชื่อมเปลี่ยนทิศ"></button>
+                            <button onclick="clearSelectedHighlight()" class="px-2 py-0.5 rounded app-subtle border text-[11px] hover:border-rose-400">ล้างสีที่เลือก</button>
+                        </div>
+                        <button onclick="undoLastAction()" class="px-2 py-0.5 rounded app-subtle border text-[11px] opacity-80 hover:opacity-100">↩️ Undo</button>
+                    </div>
+
+                    <!-- Skimming Timer Banner -->
+                    <div id="skimming-banner" class="hidden p-3 rounded-xl bg-amber-500/20 border border-amber-400 flex items-center justify-between">
+                        <span class="text-xs font-heading font-bold text-amber-300">👁️ โหมดกวาดสายตา: รีบหา Main Idea ก่อนบทความถูกซ่อน!</span>
+                        <span id="skim-countdown" class="font-mono font-extrabold text-base text-amber-400">45s</span>
+                    </div>
+
+                    <!-- Passage Body -->
+                    <div id="passage-container" class="text-base leading-relaxed space-y-3 select-none p-3 rounded-xl app-subtle border min-h-[180px]">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Floating Bottom Bar when Sentence Selected -->
+                    <div id="sentence-action-bar" class="hidden p-3 rounded-xl bg-slate-900 border border-purple-500 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+                        <span class="text-xs text-purple-300 font-heading font-bold">เลือกประโยคแล้ว 1 ประโยค</span>
+                        <div class="flex gap-2">
+                            <button onclick="deconstructSelectedSentence()" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-heading font-bold">
+                                🔍 ชำแหละประโยค (3 รูปแบบ)
+                            </button>
+                            <button onclick="clearSentenceSelection()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-xs">ยกเลิก</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Question Stem, Pace Timer, Choices & Anti-Trap Note -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="app-card p-5 rounded-2xl border space-y-4">
+                        <!-- Per-Question Pace Timer -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="opacity-75 font-heading">⏱️ เวลาข้อนี้เทียบเกณฑ์จริง (<span id="pace-target-label">67 วิ</span>)</span>
+                                <span id="pace-elapsed-label" class="font-mono font-bold text-emerald-400">00:00</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                                <div id="pace-progress-bar" class="h-full bg-emerald-400 transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Level 1 Hint Button -->
+                        <div id="lv1-hint-box" class="hidden">
+                            <button onclick="toggleQuestionHint()" class="px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-heading font-bold">
+                                💡 ขอคำใบ้ (เฉพาะ Lv.1 ปูพื้นฐาน)
+                            </button>
+                            <p id="lv1-hint-text" class="hidden mt-2 p-2.5 rounded-xl app-subtle border text-xs text-amber-200"></p>
+                        </div>
+
+                        <!-- Question Stem -->
+                        <div id="question-stem" class="font-heading font-bold text-base leading-snug">
+                            <!-- Question Text -->
+                        </div>
+
+                        <!-- Choices Container -->
+                        <div id="choices-container" class="space-y-2.5">
+                            <!-- Choice buttons with strike-through icon -->
+                        </div>
+
+                        <!-- Lucky Guess & Submit Controls -->
+                        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/40">
+                            <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+                                <input type="checkbox" id="lucky-guess-checkbox" class="rounded text-amber-400 focus:ring-0">
+                                <span class="text-amber-300 font-heading font-semibold">🎲 ข้อนี้เดา / ไม่ชัวร์</span>
+                            </label>
+
+                            <div class="flex gap-2">
+                                <button onclick="prevQuestion()" class="px-3 py-2 rounded-xl app-subtle border text-xs font-heading font-bold">← ก่อนหน้า</button>
+                                <button onclick="submitAnswer()" id="btn-submit-ans" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-heading font-bold">ตรวจคำตอบ</button>
+                                <button onclick="nextQuestion()" class="px-3 py-2 rounded-xl app-subtle border text-xs font-heading font-bold">ถัดไป →</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Explanation & Evidence Radar (Shown after submit) -->
+                    <div id="explanation-card" class="hidden app-card p-5 rounded-2xl border border-emerald-500/40 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-heading font-bold text-sm text-emerald-400">✅ เฉลยละเอียด & ชำแหละตัวลวง</h4>
+                            <button onclick="triggerEvidenceRadar()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-heading font-bold">
+                                📡 ชี้จุดหลักฐานในบทความ
+                            </button>
+                        </div>
+                        <div id="explanation-body" class="text-xs leading-relaxed space-y-2 opacity-90"></div>
+
+                        <!-- Inline AI Tutor Follow-up -->
+                        <div class="pt-2 border-t border-slate-700/40 space-y-2">
+                            <div class="flex gap-2">
+                                <input type="text" id="inline-tutor-input" placeholder="สงสัยตรงไหนถาม AI เจาะลึกเฉพาะข้อนี้ได้เลย..." class="flex-1 px-3 py-2 rounded-xl app-subtle border text-xs">
+                                <button onclick="askInlineTutor()" id="btn-inline-tutor" class="px-3 py-2 rounded-xl bg-purple-600 text-white text-xs font-heading font-bold shrink-0">ถาม AI</button>
+                            </div>
+                            <div id="inline-tutor-reply" class="hidden p-3 rounded-xl app-subtle border text-xs leading-relaxed"></div>
+                        </div>
+                    </div>
+
+                    <!-- Per-Question Anti-Trap Note & Self-Review Box (Always available) -->
+                    <div class="app-card p-4 rounded-2xl border space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-heading font-bold text-xs text-rose-400 flex items-center gap-1.5">
+                                <i data-lucide="pin" class="w-3.5 h-3.5"></i> บันทึกจุดกันตาย & จุดสังเกตของข้อนี้
+                            </span>
+                            <button onclick="saveQuestionAntiTrapNote()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-[11px] font-heading font-bold">
+                                💾 บันทึกเข้าสมุดทวน
+                            </button>
+                        </div>
+                        <textarea id="q-antitrap-note" rows="2" placeholder="จดไว้เตือนตัวเอง: ข้อนี้ห้ามลืมอะไร? คำไหนคือจุดสังเกต? ระวังตัวลวงแบบไหน?" class="w-full p-2.5 rounded-xl app-subtle border text-xs"></textarea>
+                        <div class="flex flex-wrap gap-1.5 text-[11px]">
+                            <button onclick="appendNoteTag('#ดูคำเชื่อม')" class="px-2 py-0.5 rounded app-subtle border hover:border-amber-400">#ดูคำเชื่อม</button>
+                            <button onclick="appendNoteTag('#ระวังคำลวง')" class="px-2 py-0.5 rounded app-subtle border hover:border-amber-400">#ระวังคำลวง</button>
+                            <button onclick="appendNoteTag('#ออกซ้ำบ่อย')" class="px-2 py-0.5 rounded app-subtle border hover:border-amber-400">#ออกซ้ำบ่อย</button>
+                            <button onclick="appendNoteTag('#ราชาศัพท์')" class="px-2 py-0.5 rounded app-subtle border hover:border-amber-400">#ราชาศัพท์</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 3: VOCABULARY & GOALS ==================== -->
+        <section id="view-vocab" class="hidden space-y-5">
+            <!-- Sub-navigation for Vocab -->
+            <div class="flex flex-wrap items-center justify-between gap-2 app-card p-3 rounded-2xl border">
+                <div class="flex gap-1.5">
+                    <button onclick="switchVocabTab('cards')" id="vtab-cards" class="px-3.5 py-2 rounded-xl font-heading font-bold text-xs bg-amber-400 text-slate-950">🃏 แฟลชการ์ด & เป้าหมายศัพท์</button>
+                    <button onclick="switchVocabTab('reading')" id="vtab-reading" class="px-3.5 py-2 rounded-xl font-heading font-bold text-xs app-subtle border">📖 AI Reading ทวนศัพท์</button>
+                    <button onclick="switchVocabTab('minigame')" id="vtab-minigame" class="px-3.5 py-2 rounded-xl font-heading font-bold text-xs app-subtle border">⚡ มินิเกมทวนศัพท์ 30 วิ</button>
+                </div>
+                <button onclick="toggleOneHandedMode()" id="btn-one-handed" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-semibold">
+                    📱 โหมดมือเดียว: ปิด
+                </button>
+            </div>
+
+            <!-- PANEL A: 3D FLASHCARDS & GOAL TRACKS -->
+            <div id="vpanel-cards" class="space-y-5">
+                <!-- ENGLISH VOCABULARY GOAL TRACKS (Oxford 3000/5000, ครูสมศรี, ดร.ศุภวัฒน์, คำจากเนื้อเรื่อง) -->
+                <div class="app-card p-5 rounded-2xl border space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-700/40 pb-3">
+                        <div>
+                            <h3 class="font-heading font-bold text-base flex items-center gap-2">
+                                <i data-lucide="flag" class="w-4 h-4 text-amber-400"></i> เป้าหมายจำศัพท์ 82 Eng แยกตามคลังข้อสอบ
+                            </h3>
+                            <p class="text-xs opacity-70">ตั้งเป้าจำนวนคำแต่ละชุด แตะที่การ์ดเป้าหมายเพื่อกรองทวนเฉพาะหมวด หรือให้ AI เติมศัพท์และทำแบบฝึกหัดประจำชุด</p>
+                        </div>
+                        <button onclick="setVocabGoalFilter('ALL')" id="vgoal-btn-ALL" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-heading font-bold text-xs self-start">
+                            แสดงทุกหมวดรวมกัน
+                        </button>
+                    </div>
+                    <div id="vocab-goal-tracks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Left Column: 3D Flashcard Viewer -->
+                    <div class="lg:col-span-7 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex gap-1.5">
+                                <button onclick="setFCFilter('due')" id="fcf-due" class="px-3 py-1 rounded-lg text-xs font-heading font-bold bg-amber-400 text-slate-950">คิวต้องทวน (<span id="fc-due-num">0</span>)</button>
+                                <button onclick="setFCFilter('all')" id="fcf-all" class="px-3 py-1 rounded-lg text-xs font-heading font-semibold app-subtle border">ทั้งหมด (<span id="fc-all-num">0</span>)</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="prevFC()" class="p-1.5 rounded-lg app-subtle border"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                                <span class="text-xs font-heading font-bold" id="fc-idx-label">1 / 1</span>
+                                <button onclick="nextFC()" class="p-1.5 rounded-lg app-subtle border"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- 3D Flip Card -->
+                        <div class="perspective-1000 w-full min-h-[430px]" id="fc-touch-zone">
+                            <div id="fc-inner" class="relative w-full min-h-[430px] transform-style-3d cursor-pointer" onclick="flipFC()">
+                                <!-- FRONT OF CARD -->
+                                <div class="absolute inset-0 backface-hidden app-card border-2 border-indigo-500/30 rounded-3xl p-6 flex flex-col justify-between shadow-xl">
+                                    <div class="flex items-center justify-between">
+                                        <span id="fc-front-badge" class="text-xs font-heading font-bold px-2.5 py-1 rounded-lg app-subtle border">Oxford 3000</span>
+                                        <button onclick="event.stopPropagation(); speakAmerican(document.getElementById('fc-front-word').textContent)" class="p-2.5 rounded-full bg-indigo-600/25 text-indigo-300 hover:bg-indigo-600/40" title="ฟังสำเนียงอเมริกัน (en-US)">
+                                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="text-center space-y-3 my-auto">
+                                        <h2 id="fc-front-word" class="font-eng font-extrabold text-4xl sm:text-5xl tracking-tight">Transfer</h2>
+                                        <div id="fc-front-ipa" class="font-eng text-sm text-indigo-300">/ˈtræns.fɝː/ • (verb)</div>
+                                        <div class="max-w-md mx-auto p-3 rounded-xl app-subtle border text-xs font-eng italic opacity-85" id="fc-front-ctx">
+                                            "I want to transfer 1,000 baht to my friend."
+                                        </div>
+                                    </div>
+
+                                    <div class="text-center text-xs opacity-60 font-heading">แตะการ์ดเพื่อพลิกดูความหมาย • กลุ่มคำ • รากศัพท์ • เทคนิคจำ</div>
+                                </div>
+
+                                <!-- BACK OF CARD (Rich Detail Style + Roots/Mnemonic) -->
+                                <div id="fc-back-content" class="absolute inset-0 backface-hidden rotate-y-180 app-card border-2 border-amber-400/40 rounded-3xl p-5 overflow-y-auto shadow-xl space-y-3" onclick="event.stopPropagation()">
+                                    <!-- Populated by renderFCBack() -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Spaced Repetition Rating Buttons -->
+                        <div id="fc-rating-controls" class="grid grid-cols-3 gap-2.5">
+                            <button onclick="rateFC('forgot')" class="py-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-heading font-bold text-xs hover:bg-rose-500/30">
+                                🔴 ลืม (ส่งแต่งเรื่องอ่าน)
+                            </button>
+                            <button onclick="rateFC('unsure')" class="py-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-heading font-bold text-xs hover:bg-amber-500/30">
+                                🟡 พอคุ้น (ทวนซ้ำ)
+                            </button>
+                            <button onclick="rateFC('mastered')" class="py-3 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-heading font-bold text-xs hover:bg-emerald-500/30">
+                                🟢 จำแม่นแล้ว
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Add Vocab with AI + Word Bank -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="app-card p-5 rounded-2xl border space-y-3">
+                            <h3 class="font-heading font-bold text-sm flex items-center gap-1.5">
+                                <i data-lucide="wand-2" class="w-4 h-4 text-amber-400"></i> เพิ่มคำศัพท์ใหม่ (AI สร้างการ์ดครบชุด)
+                            </h3>
+                            <div class="space-y-2">
+                                <select id="new-vocab-track" class="w-full px-3 py-2 rounded-xl app-subtle border font-heading text-xs">
+                                    <option value="ox3000">📘 Oxford 3000 (ศัพท์พื้นฐานจำเป็น)</option>
+                                    <option value="ox5000">📙 Oxford 5000 (ศัพท์ระดับสูง A-Level)</option>
+                                    <option value="somsri">👩‍🏫 ศัพท์ครูสมศรี (คล้องจอง/ออกสอบบ่อย)</option>
+                                    <option value="suphawat">👨‍🏫 ศัพท์ ดร.ศุภวัฒน์ (แนวข้อสอบ A-Level/TCAS)</option>
+                                    <option value="reading">📖 คำศัพท์จากเนื้อเรื่องที่อ่าน</option>
+                                </select>
+                                <div class="flex gap-2">
+                                    <input type="text" id="new-vocab-input" placeholder="พิมพ์คำศัพท์ (เช่น mitigate, scrutiny)..." class="flex-1 font-eng px-3.5 py-2.5 rounded-xl app-subtle border text-sm">
+                                    <button onclick="createVocabCardWithAI()" id="btn-create-vocab" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-heading font-bold text-xs shrink-0">
+                                        ✨ สร้างการ์ด
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="app-card p-5 rounded-2xl border space-y-3">
+                            <h4 class="font-heading font-bold text-xs opacity-80">รายการคำศัพท์ในคลัง (แตะเพื่อเปิดการ์ด)</h4>
+                            <div id="vocab-list-scroll" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL B: AI CONTEXTUAL READING -->
+            <div id="vpanel-reading" class="hidden space-y-4">
+                <div class="app-card p-5 rounded-2xl border flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-heading font-bold text-base">📖 AI Contextual Reading — แต่งเรื่องทวนศัพท์ที่ยังไม่แม่น</h3>
+                        <p class="text-xs opacity-75">ดึงคำศัพท์ที่กด "ลืม" หรือ "พอคุ้น" จากคลังที่เลือก มาแต่งเป็นบทความแนวข้อสอบ A-Level พร้อมโจทย์ความเข้าใจ</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 shrink-0">
+                        <select id="vr-track-sel" class="app-subtle border text-xs font-heading rounded-xl px-3 py-2.5">
+                            <option value="ALL">ทุกคลังคำศัพท์รวมกัน</option>
+                            <option value="ox3000">📘 Oxford 3000</option>
+                            <option value="ox5000">📙 Oxford 5000</option>
+                            <option value="somsri">👩‍🏫 ศัพท์ครูสมศรี</option>
+                            <option value="suphawat">👨‍🏫 ศัพท์ ดร.ศุภวัฒน์</option>
+                            <option value="reading">📖 คำจากเนื้อเรื่องที่อ่าน</option>
+                        </select>
+                        <select id="vr-genre-sel" class="app-subtle border text-xs font-heading rounded-xl px-3 py-2.5">
+                            <option value="News Report">News Report (รายงานข่าว)</option>
+                            <option value="Product or Service Review">Product Review (บทวิจารณ์)</option>
+                            <option value="General Academic Article">General Article (บทความวิชาการ)</option>
+                        </select>
+                        <button onclick="generateAIReadingFromDueWords()" id="btn-gen-vr" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-heading font-bold text-xs">
+                            ✨ แต่งบทความทวนศัพท์
+                        </button>
+                    </div>
+                </div>
+
+                <div id="vr-result-grid" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- Rendered dynamically -->
+                </div>
+            </div>
+
+            <!-- PANEL C: 30-SECOND ACTIVE RECALL MINI-GAMES -->
+            <div id="vpanel-minigame" class="hidden space-y-4">
+                <div class="app-card p-5 rounded-2xl border space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-heading font-bold text-base">⚡ มินิเกมทวนศัพท์ฉบับเล่นไว 30 วินาที</h3>
+                            <p class="text-xs opacity-75">สุ่มทดสอบจากคลังศัพท์เป้าหมายที่คุณเลือกไว้</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="startVocabMiniGame('synonym')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-heading font-bold">🔗 จับคู่คำพ้อง (Synonyms)</button>
+                            <button onclick="startVocabMiniGame('cloze')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-heading font-bold">📝 เติมคำจากบริบท</button>
+                            <button onclick="startVocabMiniGame('audio')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-heading font-bold">🔊 ฟังเสียงทายคำ (en-US)</button>
+                        </div>
+                    </div>
+
+                    <div id="minigame-arena" class="p-6 rounded-2xl app-subtle border text-center space-y-4">
+                        <p class="text-sm opacity-75">เลือกโหมดเกมด้านบนเพื่อเริ่มจับเวลา 30 วินาที!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 4: ANTI-TRAP VAULT ==================== -->
+        <section id="view-vault" class="hidden space-y-4">
+            <div class="app-card p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-heading font-bold text-lg text-rose-400 flex items-center gap-2">
+                        <i data-lucide="shield-alert" class="w-5 h-5"></i> สมุดรวมจุดกันตาย & คิวทวนข้อผิด/เดาถูก
+                    </h2>
+                    <p class="text-xs opacity-75">รวบรวมทุกข้อที่คุณจดจุดกันตายไว้ ข้อที่ตอบผิด และข้อที่ปักหมุด "🎲 เดาถูก" เพื่อนำกลับมาทำซ้ำเทียบคะแนน</p>
+                </div>
+                <input type="text" id="vault-search-input" oninput="renderVaultView()" placeholder="ค้นหาตามคำสำคัญ หรือ #แท็ก..." class="px-3.5 py-2 rounded-xl app-subtle border text-xs w-full sm:w-64">
+            </div>
+
+            <div id="vault-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Rendered via JS -->
+            </div>
+        </section>
+
+        <!-- ==================== VIEW 5: SANDBOX PLAYGROUND ==================== -->
+        <section id="view-sandbox" class="hidden space-y-4">
+            <div class="app-card p-5 rounded-2xl border space-y-4">
+                <div>
+                    <h2 class="font-heading font-bold text-lg text-purple-400 flex items-center gap-2">
+                        <i data-lucide="flask-conical" class="w-5 h-5"></i> สนามทดลองอิสระ (AI Playground & Sentence Lab)
+                    </h2>
+                    <p class="text-xs opacity-75">วางประโยคยาวจากชีทเรียนหรือข้อสอบที่สงสัย เพื่อชำแหละโครงสร้าง 3 รูปแบบ หรือสร้างแฟลชการ์ดได้อิสระโดยไม่กระทบสถิติคะแนน</p>
+                </div>
+
+                <textarea id="sandbox-text-input" rows="4" placeholder="วางประโยคภาษาอังกฤษยาวๆ หรือโจทย์ที่ต้องการวิเคราะห์ที่นี่..." class="w-full p-3.5 rounded-2xl app-subtle border font-eng text-sm">While urban vertical farms are frequently hailed as the ultimate panacea for global food insecurity, agricultural economists urge cautious realism.</textarea>
+
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="runSandboxDeconstruct()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-heading font-bold text-xs">
+                        🔍 ชำแหละประโยค (3 รูปแบบ)
+                    </button>
+                    <button onclick="speakAmerican(document.getElementById('sandbox-text-input').value)" class="px-4 py-2.5 rounded-xl app-subtle border hover:border-sky-400 font-heading font-bold text-xs">
+                        🔊 ฟังเสียงอ่านอเมริกัน (en-US)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 app-card border-t px-2 py-1.5 flex justify-around items-center">
+        <button onclick="switchView('dashboard')" class="flex flex-col items-center p-1.5 text-[10px] font-heading font-bold text-indigo-400">
+            <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i> หน้าหลัก
+        </button>
+        <button onclick="switchView('exam')" class="flex flex-col items-center p-1.5 text-[10px] font-heading font-semibold opacity-80">
+            <i data-lucide="file-check-2" class="w-5 h-5 mb-0.5"></i> ฝึกสอบ
+        </button>
+        <button onclick="switchView('vocab')" class="flex flex-col items-center p-1.5 text-[10px] font-heading font-semibold opacity-80">
+            <i data-lucide="layers" class="w-5 h-5 mb-0.5"></i> คลังศัพท์
+        </button>
+        <button onclick="switchView('vault')" class="flex flex-col items-center p-1.5 text-[10px] font-heading font-semibold opacity-80">
+            <i data-lucide="pin" class="w-5 h-5 mb-0.5"></i> จุดกันตาย
+        </button>
+        <button onclick="switchView('sandbox')" class="flex flex-col items-center p-1.5 text-[10px] font-heading font-semibold opacity-80">
+            <i data-lucide="flask-conical" class="w-5 h-5 mb-0.5"></i> ทดลอง
+        </button>
+    </nav>
+
+    <!-- ==================== MODALS (ALL WITH STICKY TOP BAR & BACK BUTTON) ==================== -->
+
+    <!-- 1. SENTENCE DECONSTRUCTOR MODAL (3 FORMATS) -->
+    <div id="deconstruct-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+        <div class="app-card border rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <!-- Sticky Top Bar -->
+            <div class="sticky top-0 z-10 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('deconstruct-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold flex items-center gap-1">
+                    ← ย้อนกลับ / ปิด
+                </button>
+                <span class="font-heading font-bold text-sm text-purple-400">🔍 ชำแหละโครงสร้างประโยค</span>
+                <button onclick="speakAmerican(window._currentDeconstructText || '')" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 text-sky-300 text-xs font-heading font-bold">
+                    🔊 ฟังเสียง
+                </button>
+            </div>
+
+            <!-- Modal Scrollable Content -->
+            <div class="p-4 sm:p-6 overflow-y-auto space-y-4">
+                <!-- Editable Sentence Input -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] opacity-70 font-heading">ข้อความที่กำลังวิเคราะห์ (แก้ไขเพิ่มเติมได้):</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="deconstruct-edit-input" class="flex-1 px-3 py-2 rounded-xl app-subtle border font-eng text-xs">
+                        <button onclick="runDeconstructAI(document.getElementById('deconstruct-edit-input').value)" class="px-3 py-2 rounded-xl bg-purple-600 text-white text-xs font-heading font-bold shrink-0">วิเคราะห์ใหม่</button>
+                    </div>
+                </div>
+
+                <!-- 3 View Format Tabs -->
+                <div class="flex flex-wrap gap-1.5 app-subtle p-1 rounded-xl border">
+                    <button onclick="switchDeconstructTab(1)" id="dtab-1" class="flex-1 py-2 px-2 rounded-lg text-xs font-heading font-bold bg-purple-600 text-white">1. ไฮไลต์แยกสีบนประโยค</button>
+                    <button onclick="switchDeconstructTab(2)" id="dtab-2" class="flex-1 py-2 px-2 rounded-lg text-xs font-heading font-semibold">2. แผนภาพตัดท่อน (ซ่อน/เปิดแปล)</button>
+                    <button onclick="switchDeconstructTab(3)" id="dtab-3" class="flex-1 py-2 px-2 rounded-lg text-xs font-heading font-semibold">3. แปลประกบคู่ทีละท่อน</button>
+                </div>
+
+                <div id="deconstruct-loading" class="hidden py-10 text-center text-sm text-purple-300 font-heading">
+                    ⏳ AI กำลังแยกโครงสร้าง Subject • Verb • Object • Modifiers...
+                </div>
+
+                <!-- Format 1: Color-Coded In-Line -->
+                <div id="dpanel-1" class="space-y-3"></div>
+                <!-- Format 2: Chunk-by-Chunk Tree -->
+                <div id="dpanel-2" class="hidden space-y-2.5"></div>
+                <!-- Format 3: Parallel Translation -->
+                <div id="dpanel-3" class="hidden space-y-2.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. SENTENCE PICKER LIST MODAL (EASY TAP ON IPAD/MOBILE) -->
+    <div id="sentence-picker-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('sentence-picker-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm">เลือกประโยคที่ต้องการชำแหละ</span>
+                <span class="w-12"></span>
+            </div>
+            <div id="sentence-picker-list" class="p-4 overflow-y-auto space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- 3. INSTANT VOCAB CAPTURE MODAL -->
+    <div id="vocab-capture-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-lg max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('vocab-capture-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm text-amber-400">➕ เก็บคำศัพท์เข้าคลังการ์ด</span>
+                <button onclick="speakAmerican(document.getElementById('cap-word-input').value)" class="px-2.5 py-1 rounded-lg bg-indigo-600/25 text-indigo-300 text-xs font-bold">🔊 en-US</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3">
+                <div class="flex gap-2">
+                    <input type="text" id="cap-word-input" placeholder="คำศัพท์ภาษาอังกฤษ..." class="flex-1 px-3.5 py-2.5 rounded-xl app-subtle border font-eng font-bold text-base">
+                    <button onclick="lookupCapturedWordWithAI()" id="btn-cap-lookup" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-heading font-bold text-xs">แปล & สร้างการ์ด</button>
+                </div>
+                <div class="p-3 rounded-xl app-subtle border text-xs">
+                    <div class="opacity-65 mb-1">ประโยคบริบทจากข้อสอบ:</div>
+                    <div id="cap-context-sentence" class="font-eng italic text-amber-200"></div>
+                </div>
+                <div id="cap-ai-preview" class="space-y-2 text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. IMPORT OLD EXAMS (PDF / IMAGE / TEXT) & CLOUD SYNC MODAL -->
+    <div id="import-sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('import-sync-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm">📥 นำเข้าข้อสอบเก่า & ซิงก์ข้ามเครื่อง</span>
+                <span class="w-12"></span>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5">
+                <!-- Section A: Upload PDF / Image / Paste Text -->
+                <div class="space-y-3">
+                    <h4 class="font-heading font-bold text-sm text-indigo-400">1. อัปโหลดข้อสอบเก่าจริง (PDF / รูปภาพ / ข้อความ)</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select id="imp-subject" class="px-3 py-2 rounded-xl app-subtle border text-xs font-heading font-bold">
+                            <option value="eng">วิชา 82 Eng (ภาษาอังกฤษ)</option>
+                            <option value="thai">วิชา 81 Thai (ภาษาไทย)</option>
+                            <option value="soc">วิชา 70 Soc (สังคมศึกษา)</option>
+                        </select>
+                        <input type="text" id="imp-year-tag" value="IMPORTED" placeholder="ป้ายกำกับปี (เช่น 67, 66)" class="px-3 py-2 rounded-xl app-subtle border text-xs font-heading">
+                    </div>
+
+                    <label class="block p-4 rounded-2xl border-2 border-dashed border-indigo-500/40 text-center cursor-pointer hover:border-indigo-400 transition">
+                        <input type="file" id="imp-file-input" accept="image/*,.pdf" class="hidden" onchange="handleExamFileUpload(event)">
+                        <div class="text-xs font-heading font-bold text-indigo-300">📄 แตะเพื่อเลือกไฟล์ PDF หรือ รูปภาพหน้าข้อสอบเก่า</div>
+                        <div class="text-[11px] opacity-65 mt-1" id="imp-file-status">รองรับไฟล์ PNG, JPG, PDF (AI จะสกัดโจทย์ ตัวเลือก และเฉลยให้อัตโนมัติ)</div>
+                    </label>
+
+                    <textarea id="imp-raw-text" rows="4" placeholder="หรือวางข้อความข้อสอบเก่า + เฉลยที่นี่ แล้วกดสกัดข้อสอบ..." class="w-full p-3 rounded-xl app-subtle border text-xs"></textarea>
+                    <button onclick="extractExamFromTextOrFile()" id="btn-extract-exam" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-heading font-bold text-xs">
+                        ✨ สกัดเป็นข้อสอบฝึกทำ + ใช้เป็นต้นแบบ AI (Style Cloning)
+                    </button>
+                </div>
+
+                <!-- Section B: Sync iPad & Mobile + Share with Friends -->
+                <div class="pt-4 border-t border-slate-700/40 space-y-3">
+                    <h4 class="font-heading font-bold text-sm text-emerald-400">2. ซิงก์ระหว่าง iPad กับมือถือ & แชร์ให้เพื่อน</h4>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportBackupJSON()" class="px-3.5 py-2 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 text-xs font-heading font-bold">
+                            📤 ส่งออกไฟล์สำรอง / แชร์ชุดติว (.json)
+                        </button>
+                        <label class="px-3.5 py-2 rounded-xl app-subtle border cursor-pointer text-xs font-heading font-bold">
+                            📥 นำเข้าไฟล์จากอีกเครื่อง / เพื่อน
+                            <input type="file" accept=".json" class="hidden" onchange="importBackupJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Section C: Gemini API Key for GitHub Pages -->
+                <div class="pt-4 border-t border-slate-700/40 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-heading font-bold text-sm text-amber-400">3. ตั้งค่า Gemini API Key (สำหรับเปิดบน GitHub Pages)</h4>
+                        <a href="https://aistudio.google.com/apikey" target="_blank" class="text-[11px] text-indigo-300 underline">ขอคีย์ฟรีที่นี่ →</a>
+                    </div>
+                    <p class="text-[11px] opacity-75">หากนำเว็บไปเปิดบน GitHub Pages ให้วาง Gemini API Key ที่นี่เพื่อให้ฟีเจอร์ AI (ออกโจทย์, ชำแหละประโยค, แต่งเรื่องทวนศัพท์) ทำงานได้</p>
+                    <div class="flex gap-2">
+                        <input type="password" id="custom-gemini-key-input" placeholder="วางรหัส AIzaSy... ที่นี่" class="flex-1 px-3 py-2 rounded-xl app-subtle border font-mono text-xs">
+                        <button onclick="saveCustomApiKey()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-heading font-bold text-xs shrink-0">บันทึกรหัส</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. CUSTOM MOCK EXAM BUILDER MODAL -->
+    <div id="mock-builder-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-md flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('mock-builder-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm">🧩 จัดชุดสอบผสม (Mock Builder)</span>
+                <span class="w-10"></span>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <p class="opacity-75">จัดชุดข้อสอบแบบผสมเฉพาะจุดที่ต้องการฝึก</p>
+                <button onclick="launchCustomMock('traps')" class="w-full py-3 rounded-xl bg-rose-600/25 border border-rose-500/40 text-rose-300 font-heading font-bold">
+                    📌 รวมเฉพาะข้อที่เคยผิด / เดาถูก / มีจุดกันตาย
+                </button>
+                <button onclick="launchCustomMock('all')" class="w-full py-3 rounded-xl bg-indigo-600 text-white font-heading font-bold">
+                    🎲 สุ่มผสมทุกวิชา 10 ข้อ (จับเวลา 15 นาที)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. EXAM STAMINA (BACK-TO-BACK) MODAL -->
+    <div id="stamina-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-md flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('stamina-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm">🏋️ โหมดซ้อมความอึดสนามสอบจริง</span>
+                <span class="w-10"></span>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <p class="opacity-75">จำลองการสอบ 90 นาทีต่อเนื่องติดกันเหมือนวันสอบจริงของ ทปอ. เพื่อฝึกสมาธิช่วงท้าย</p>
+                <button onclick="startStaminaSession('70 Soc (90 นาที) → 81 Thai (90 นาที)')" class="w-full py-3 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-heading font-bold">
+                    รอบเช้า: 70 สังคม (90 น.) → พัก 10 น. → 81 ไทย (90 น.)
+                </button>
+                <button onclick="startStaminaSession('82 Eng (90 นาทีเต็มสปีด)')" class="w-full py-3 rounded-xl bg-sky-600 text-white font-heading font-bold">
+                    รอบบ่าย: 82 ภาษาอังกฤษ (90 นาทีเต็มสปีด)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. FIREBASE CLOUD ACCOUNT & AUTO-SYNC MODAL -->
+    <div id="account-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('account-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm text-emerald-400">☁️ บัญชีคลาวด์ & ซิงก์อัตโนมัติ</span>
+                <span id="cloud-sync-badge" class="text-[11px] opacity-75">Offline</span>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 text-xs">
+                <!-- Logged-In Profile View -->
+                <div id="auth-logged-in-box" class="hidden p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="text-[11px] text-emerald-300 font-heading font-bold">✅ ซิงก์ข้อมูลคลาวด์อัตโนมัติเปิดอยู่</div>
+                            <div id="auth-user-email" class="font-heading font-bold text-sm mt-0.5">user@email.com</div>
+                        </div>
+                        <button onclick="firebaseSignOutUser()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-heading font-bold">ออกจากระบบ</button>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="syncNowToCloud()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-heading font-bold">🔄 ซิงก์ขึ้นคลาวด์เดี๋ยวนี้</button>
+                        <button onclick="pullFromCloudNow()" class="px-3.5 py-2 rounded-xl app-subtle border font-heading font-bold">⬇️ ดึงข้อมูลล่าสุดจากคลาวด์</button>
+                        <button onclick="copyFriendInviteLink()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white font-heading font-bold">🔗 คัดลอกลิงก์ชวนเพื่อน (ใช้ได้ทันที)</button>
+                    </div>
+                </div>
+
+                <!-- Login / Register Form -->
+                <div id="auth-login-box" class="space-y-3">
+                    <h4 class="font-heading font-bold text-sm">1. เข้าสู่ระบบเพื่อซิงก์ข้อมูล iPad ↔ มือถือ</h4>
+                    <button onclick="firebaseSignInGoogle()" class="w-full py-2.5 rounded-xl bg-white text-slate-900 font-heading font-bold text-xs flex items-center justify-center gap-2 shadow hover:bg-slate-100 transition">
+                        <span>🔵 เข้าสู่ระบบด้วย Google (แนะนำ)</span>
+                    </button>
+                    <div class="text-center opacity-50 text-[11px]">— หรือใช้อีเมลและรหัสผ่าน —</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="email" id="auth-email-input" placeholder="อีเมลของคุณ..." class="px-3 py-2 rounded-xl app-subtle border">
+                        <input type="password" id="auth-pass-input" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)..." class="px-3 py-2 rounded-xl app-subtle border">
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="firebaseEmailAuth('login')" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white font-heading font-bold">เข้าสู่ระบบ</button>
+                        <button onclick="firebaseEmailAuth('register')" class="flex-1 py-2 rounded-xl app-subtle border font-heading font-bold">สมัครสมาชิกใหม่</button>
+                    </div>
+                </div>
+
+                <!-- Firebase Config Setup -->
+                <div class="pt-4 border-t border-slate-700/40 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-heading font-bold text-sm text-amber-400">2. ตั้งค่า Firebase Config (ทำครั้งเดียวต่อเครื่อง)</h4>
+                        <a href="https://console.firebase.google.com" target="_blank" class="text-[11px] text-indigo-300 underline">เปิด Firebase Console →</a>
+                    </div>
+                    <p class="text-[11px] opacity-75">สร้างโปรเจกต์ฟรีใน Firebase → เปิด Authentication (Google / Email) และ Firestore Database → วางโค้ด <code class="text-amber-300">firebaseConfig</code> ด้านล่างนี้</p>
+                    <textarea id="firebase-config-textarea" rows="5" placeholder='วางก้อนปีกกา firebaseConfig เช่น:
+{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app"
+}' class="w-full p-3 rounded-xl app-subtle border font-mono text-[11px]"></textarea>
+                    <button onclick="saveAndInitFirebaseConfig()" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-heading font-bold">
+                        💾 บันทึก Firebase Config และเชื่อมต่อ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. CHEAT SHEET & TRAP TWINS MODAL -->
+    <div id="cheatsheet-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="app-card border rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="sticky top-0 app-card border-b px-4 py-3 flex items-center justify-between">
+                <button onclick="closeModal('cheatsheet-modal')" class="px-3 py-1.5 rounded-xl app-subtle border text-xs font-heading font-bold">← ย้อนกลับ</button>
+                <span class="font-heading font-bold text-sm text-amber-400">📖 โพยจุดตาย & คู่แฝดชวนสับสน</span>
+                <span class="w-12"></span>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 text-xs">
+                <div class="p-3.5 rounded-2xl app-subtle border space-y-1.5">
+                    <div class="font-heading font-bold text-sky-400">82 Eng: คำเชื่อมเปลี่ยนทิศทาง (คำตอบมักอยู่ข้างหลัง)</div>
+                    <div>• <strong>ขัดแย้ง:</strong> Nevertheless, Nonetheless, Conversely, Albeit, Notwithstanding</div>
+                    <div>• <strong>สาเหตุ/ผลลัพธ์:</strong> Consequently, Hence, Thereby, In light of, Owing to</div>
+                </div>
+                <div class="p-3.5 rounded-2xl app-subtle border space-y-1.5">
+                    <div class="font-heading font-bold text-amber-400">81 Thai: คู่แฝดชวนสับสน</div>
+                    <div>• <strong>ตีความ vs อนุมาน:</strong> ตีความ = แปลความหมายแฝงของคำ/สัญลักษณ์ | อนุมาน = คาดคะเนผลลัพธ์หรือเหตุการณ์จากข้อมูลที่มี</div>
+                    <div>• <strong>ทรรศนะ vs ข้อเท็จจริง:</strong> ทรรศนะ = มีคำแสดงความเห็น/ควรจะ/น่าจะ/เสนอแนะ | ข้อเท็จจริง = พิสูจน์ได้</div>
+                </div>
+                <div class="p-3.5 rounded-2xl app-subtle border space-y-1.5">
+                    <div class="font-heading font-bold text-emerald-400">70 Soc: คู่แฝดชวนสับสน</div>
+                    <div>• <strong>นโยบายการเงิน (ธปท.) vs การคลัง (รัฐบาล):</strong> การเงิน = ดอกเบี้ยนโยบาย, เงินสำรองฯ | การคลัง = ภาษี, งบประมาณแผ่นดิน</div>
+                    <div>• <strong>เงินเฟ้อ vs เงินฝืด:</strong> เงินเฟ้อ (ของแพง เงินล้น) = ขึ้นดอก + เกินดุล | เงินฝืด (ของถูก คนไม่ซื้อ) = ลดดอก + ขาดดุล</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-box" class="fixed top-20 right-4 z-50 pointer-events-none space-y-2"></div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        const apiKey = ""; // Provided by execution environment or custom user key
+
+        async function callGemini({ prompt, schema = null, inlinePart = null }) {
+            const activeKey = localStorage.getItem('alevel_custom_gemini_key') || apiKey;
+            if (!activeKey) {
+                openModal('import-sync-modal');
+                showToast('🔑 กรุณาวาง Gemini API Key ในช่องข้อ 3 ก่อนใช้งาน AI ครับ', 'error');
+                throw new Error('Missing API Key');
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeKey}`;
+            const parts = [{ text: prompt }];
+            if (inlinePart) parts.push(inlinePart);
+
+            const body = { contents: [{ parts }] };
+            if (schema) {
+                body.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: schema
+                };
+            }
+
+            const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            if (!resp.ok) throw new Error('Gemini API Error');
+            const data = await resp.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            return schema ? JSON.parse(text) : text;
+        }
+
+        // --- 1. BLUEPRINT DATA STRUCTURE ---
+        const BLUEPRINT = {
+            eng: {
+                name: '82 Eng ภาษาอังกฤษ', targetDefault: 75, totalQ: 80, avgSec: 67,
+                parts: [
+                    { id: 'eng_p1', label: 'Part 1: Listening & Speaking (20 ข้อ)', subs: ['Short Conversation', 'Long Conversation'] },
+                    { id: 'eng_p2', label: 'Part 2: Reading Skill (40 ข้อ)', subs: ['Advertisement', 'Product or Service Review', 'News Report', 'Visual (กราฟ/ตาราง/แผนภูมิ)', 'General Article (500-600 คำ)'] },
+                    { id: 'eng_p3', label: 'Part 3: Writing Skill (20 ข้อ)', subs: ['Text Completion', 'Paragraph Organization'] }
+                ]
+            },
+            thai: {
+                name: '81 Thai ภาษาไทย', targetDefault: 72, totalQ: 50, avgSec: 108,
+                parts: [
+                    { id: 'thai_p1', label: 'ส่วนที่ 1: การอ่าน (7 หัวข้อ)', subs: ['การอ่านเพื่อเข้าใจเนื้อหา', 'การจับใจความ/สรุปสาระสำคัญ', 'การตีความ', 'วิเคราะห์จุดประสงค์/เจตนาผู้เขียน', 'วิเคราะห์ข้อคิด/แนวคิด', 'การอนุมานจากเนื้อหา', 'ท่าที/น้ำเสียง/อารมณ์ผู้เขียน'] },
+                    { id: 'thai_p2', label: 'ส่วนที่ 2: การเขียน (7 หัวข้อ)', subs: ['การเรียงลำดับข้อความ', 'การเรียงความ', 'การพรรณนา/บรรยาย/อธิบาย', 'การใช้เหตุผล', 'การแสดงทรรศนะ', 'การโต้แย้ง', 'การโน้มน้าว'] },
+                    { id: 'thai_p3', label: 'ส่วนที่ 3: การพูด การฟัง (3 หัวข้อ)', subs: ['วิเคราะห์จุดประสงค์ในการพูด', 'ใช้ข้อความถาม-ตอบสัมพันธ์กัน', 'ตีความ/อนุมาน/บุคลิกผู้พูด'] },
+                    { id: 'thai_p4', label: 'ส่วนที่ 4: หลักการใช้ภาษา (10 หัวข้อ)', subs: ['การสะกดคำ', 'การใช้คำตรงความหมาย', 'ประโยคกำกวม/ประโยคบกพร่อง', 'ประโยคสมบูรณ์', 'ระดับภาษา', 'การใช้สำนวนถูกต้อง', 'ชนิดของประโยคตามเจตนา', 'คำความหมายตรง/อุปมา', 'คำทับศัพท์ภาษาอังกฤษ', 'ราชาศัพท์'] }
+                ]
+            },
+            soc: {
+                name: '70 Soc สังคมศึกษา', targetDefault: 64, totalQ: 50, avgSec: 108,
+                parts: [
+                    { id: 'soc_p1', label: 'สาระที่ 1: ศาสนา ศีลธรรม จริยธรรม (10 ข้อ)', subs: ['หลักธรรมพระพุทธศาสนา/ศาสนาอื่น', 'การปฏิบัติตนเป็นศาสนิกชนที่ดี'] },
+                    { id: 'soc_p2', label: 'สาระที่ 2: หน้าที่พลเมือง วัฒนธรรมฯ (10 ข้อ)', subs: ['พลเมืองดีและวัฒนธรรมไทย', 'การเมืองการปกครองระบอบประชาธิปไตย'] },
+                    { id: 'soc_p3', label: 'สาระที่ 3: เศรษฐศาสตร์ (10 ข้อ)', subs: ['กลไกราคา/เศรษฐกิจพอเพียง', 'นโยบายการเงินการคลัง/เศรษฐกิจโลก'] },
+                    { id: 'soc_p4', label: 'สาระที่ 4: ประวัติศาสตร์ (10 ข้อ)', subs: ['เวลาและวิธีการทางประวัติศาสตร์', 'ประวัติศาสตร์สากล', 'ประวัติศาสตร์ชาติไทย'] },
+                    { id: 'soc_p5', label: 'สาระที่ 5: ภูมิศาสตร์ (10 ข้อ)', subs: ['เครื่องมือทางภูมิศาสตร์/ภูมิสารสนเทศ', 'ปฏิสัมพันธ์มนุษย์กับสิ่งแวดล้อม'] }
+                ]
+            }
+        };
+
+        // --- 2. DEFAULT VOCABULARY & GOAL TRACKS ---
+        const VOCAB_TRACK_META = [
+            { id: 'ox3000', title: 'Oxford 3000', badge: '📘 พื้นฐานจำเป็น', defaultGoal: 3000, color: 'text-sky-400', bar: 'bg-sky-500' },
+            { id: 'ox5000', title: 'Oxford 5000', badge: '📙 ศัพท์ขั้นสูง', defaultGoal: 2000, color: 'text-indigo-400', bar: 'bg-indigo-500' },
+            { id: 'somsri', title: 'ศัพท์ครูสมศรี', badge: '👩‍🏫 กลอน/คล้องจอง', defaultGoal: 500, color: 'text-pink-400', bar: 'bg-pink-500' },
+            { id: 'suphawat', title: 'ศัพท์ ดร.ศุภวัฒน์', badge: '👨‍🏫 ตะลุย A-Level', defaultGoal: 500, color: 'text-emerald-400', bar: 'bg-emerald-500' },
+            { id: 'reading', title: 'คำจากเนื้อเรื่องที่อ่าน', badge: '📖 จากบทความจริง', defaultGoal: 300, color: 'text-amber-400', bar: 'bg-amber-400' }
+        ];
+
+        const DEFAULT_VOCAB = [
+            {
+                id: 'v1', track: 'ox3000', word: 'Transfer', ipa: '/ˈtræns.fɝː/', pos: 'verb',
+                meaning: 'ย้าย, โอน', engDef: 'to move something or someone to another place or person',
+                altPos: { pos: 'noun', meaning: 'การโอน, การย้ายตำแหน่ง', engDef: 'an act of moving something or someone to another place', exampleEn: 'The bank transfer was completed in seconds.', exampleTh: 'การโอนเงินผ่านธนาคารเสร็จสิ้นในไม่กี่วินาที' },
+                synonyms: ['move', 'relocate', 'shift'], antonyms: ['retain', 'keep'],
+                collocations: ['transfer money', 'transfer to', 'transfer a call'],
+                examples: [
+                    { en: 'I want to transfer 1,000 baht to my friend.', th: 'ฉันอยากโอนเงิน 1,000 บาทให้เพื่อน' },
+                    { en: 'She was transferred to the Chiang Mai office.', th: 'เธอถูกย้ายไปประจำที่สำนักงานเชียงใหม่' }
+                ],
+                roots: 'trans- (ข้าม) + ferre (พาไป)', mnemonic: 'trans- แปลว่า ข้าม (เหมือน Transport) -> พาข้ามที่', status: 'forgot'
+            },
+            {
+                id: 'v2', track: 'ox5000', word: 'Mitigate', ipa: '/ˈmɪt.ɪ.ɡeɪt/', pos: 'verb',
+                meaning: 'บรรเทา, ลดความรุนแรง', engDef: 'to make something less harmful, unpleasant, or bad',
+                altPos: null, synonyms: ['alleviate', 'relieve', 'lessen'], antonyms: ['aggravate', 'intensify'],
+                collocations: ['mitigate the risk', 'mitigate the impact', 'mitigate climate change'],
+                examples: [{ en: 'Urban mangroves help mitigate coastal flooding.', th: 'ป่าชายเลนในเมืองช่วยบรรเทาน้ำท่วมชายฝั่ง' }],
+                roots: 'mitis (อ่อนโยน) + -ate', mnemonic: 'มิติใหม่ที่ช่วยลดความรุนแรง (มิ-ติ-เกต)', status: 'unsure'
+            },
+            {
+                id: 'v3', track: 'somsri', word: 'Abandon', ipa: '/əˈbæn.dən/', pos: 'verb',
+                meaning: 'ละทิ้ง, ปล่อยปละละเลย', engDef: 'to leave a place, thing, or person permanently',
+                altPos: null, synonyms: ['desert', 'forsake', 'relinquish'], antonyms: ['retain', 'support'],
+                collocations: ['abandon a plan', 'abandon hope', 'abandoned building'],
+                examples: [{ en: 'They had to abandon the expedition due to severe weather.', th: 'พวกเขาจำเป็นต้องยกเลิกการสำรวจเนื่องจากสภาพอากาศรุนแรง' }],
+                roots: 'a- (สู่) + bandon (การควบคุม)', mnemonic: 'เพลงครูสมศรี: abandon, desert, forsake, relinquish = ละทิ้ง ปล่อยปละละเลย!', status: 'forgot'
+            },
+            {
+                id: 'v4', track: 'suphawat', word: 'Scrutiny', ipa: '/ˈskruː.t̬ə.ni/', pos: 'noun',
+                meaning: 'การตรวจสอบอย่างละเอียดถี่ถ้วน', engDef: 'critical observation or examination',
+                altPos: null, synonyms: ['inspection', 'examination', 'investigation'], antonyms: ['neglect', 'glance'],
+                collocations: ['under close scrutiny', 'public scrutiny', 'withstand scrutiny'],
+                examples: [{ en: 'The new policy has come under intense public scrutiny.', th: 'นโยบายใหม่กำลังถูกสาธารณชนตรวจสอบอย่างเข้มข้น' }],
+                roots: 'scrutari (ค้นหาอย่างละเอียด)', mnemonic: 'สกรูตัวเล็กๆ (Scrutiny) ต้องเพ่งตรวจสอบอย่างละเอียดทุกจุด', status: 'unsure'
+            },
+            {
+                id: 'v5', track: 'reading', word: 'Panacea', ipa: '/ˌpæn.əˈsiː.ə/', pos: 'noun',
+                meaning: 'ยาครอบจักรวาล, ทางแก้ปัญหาทุกอย่าง', engDef: 'a solution or remedy for all difficulties or diseases',
+                altPos: null, synonyms: ['cure-all', 'remedy', 'elixir'], antonyms: ['poison', 'bane'],
+                collocations: ['universal panacea', 'no panacea for'],
+                examples: [{ en: 'While urban vertical farms are frequently hailed as the ultimate panacea for global food insecurity, economists urge realism.', th: 'แม้ฟาร์มแนวตั้งในเมืองมักถูกยกย่องว่าเป็นทางออกครอบจักรวาลของวิกฤตอาหาร แต่นักเศรษฐศาสตร์เตือนให้มองตามความจริง' }],
+                roots: 'pan- (ทั้งหมด) + akos (การรักษา)', mnemonic: 'pan- (ทั้งหมด) + akea (รักษา) = รักษาได้ทั้งหมด', status: 'forgot'
+            }
+        ];
+
+        // --- 3. DEFAULT REALISTIC A-LEVEL QUESTIONS ---
+        const DEFAULT_QUESTIONS = [
+            {
+                id: 'q_eng_1', subject: 'eng', part: 'eng_p2', subtopic: 'General Article (500-600 คำ)', level: 2, yearTag: '67',
+                passage: `While urban vertical farms are frequently hailed as the ultimate panacea for global food insecurity, agricultural economists urge cautious realism. Proponents rightly point out that hydroponic skyscrapers slash water usage by up to 95 percent and eliminate pesticide runoff. Nevertheless, the energy required to power artificial LED lighting round the clock remains prohibitively expensive, restricting profitable cultivation largely to leafy greens and culinary herbs rather than calorie-dense staple crops like wheat or rice.`,
+                clueSentenceIdx: 2,
+                hint: 'สังเกตคำเชื่อมแสดงความขัดแย้ง "Nevertheless" ในประโยคสุดท้าย ซึ่งเป็นจุดที่ผู้เขียนบอกข้อจำกัดสำคัญ',
+                stem: 'According to the passage, why is vertical farming currently unsuitable for growing staple crops like wheat or rice?',
+                choices: [
+                    'A. Hydroponic systems cannot supply enough water for grain roots.',
+                    'B. Continuous artificial lighting incurs excessively high energy costs.',
+                    'C. Pesticide runoff contaminates indoor skyscraper environments.',
+                    'D. Consumers prefer purchasing leafy greens from traditional farms.'
+                ],
+                answerIdx: 1,
+                explanation: `• ข้อ B ถูก: ประโยคที่ 3 ระบุชัดเจนหลังคำว่า Nevertheless ว่าพลังงานที่ใช้เปิดไฟ LED ตลอด 24 ชั่วโมงมีราคาแพงเกินไป (prohibitively expensive) จึงจำกัดการปลูกไว้แค่ผักใบเขียว ไม่คุ้มทุนสำหรับพืชหลักอย่างข้าวสาลีหรือข้าว\n• ตัวลวง A ผิด: บทความบอกว่าระบบไฮโดรโปนิกส์ประหยัดน้ำได้ถึง 95% ไม่ได้ขาดแคลนน้ำ\n• ตัวลวง C ผิด: บทความระบุว่าช่วยกำจัดการปนเปื้อนของยาฆ่าแมลง (eliminate pesticide runoff)\n• ตัวลวง D ผิด: ไม่ได้กล่าวถึงรสนิยมผู้บริโภค (Not Mentioned)`,
+                antiTrapNote: 'เห็นคำว่า Nevertheless เมื่อไหร่ ให้ขีดเส้นใต้ทันทีเพราะคำตอบมักซ่อนอยู่ข้างหลัง!',
+                flaggedReview: true, retryHistory: []
+            },
+            {
+                id: 'q_eng_2', subject: 'eng', part: 'eng_p1', subtopic: 'Short Conversation', level: 2, yearTag: '67',
+                passage: `Maya: I heard you’re pulling an all-nighter to finish the marketing proposal.\nLeo: Honestly, I’m running on fumes right now, but the client moved the deadline up to 9 AM tomorrow.\nMaya: You shouldn’t burn the candle at both ends. ________________________`,
+                clueSentenceIdx: 2,
+                hint: 'สำนวน "burn the candle at both ends" แปลว่า โหมงานหนักจนพักผ่อนไม่เพียงพอ เพื่อนจึงควรพูดแสดงความห่วงใยหรือเสนอตัวช่วย',
+                stem: 'Which expression best completes Maya’s response?',
+                choices: [
+                    'A. Let me take a look at the data slides so you can grab some sleep.',
+                    'B. You ought to strike while the iron is hot and take another project.',
+                    'C. It’s high time you let the cat out of the bag about the budget.',
+                    'D. That’s water under the bridge, so stop complaining about it.'
+                ],
+                answerIdx: 0,
+                explanation: `• ข้อ A ถูก: สอดคล้องกับบริบทที่ Maya เตือนว่าอย่าหักโหมเกินไป จึงเสนอตัวช่วยดูสไลด์ข้อมูลให้ Leo ได้พักผ่อน\n• ตัวลวง B ผิด: strike while the iron is hot แปลว่า รีบฉวยโอกาส ซึ่งขัดกับคำเตือนก่อนหน้า\n• ตัวลวง C ผิด: let the cat out of the bag แปลว่า เผยความลับ\n• ตัวลวง D ผิด: water under the bridge แปลว่า เรื่องในอดีตที่ผ่านไปแล้ว`,
+                antiTrapNote: 'จำสำนวน running on fumes = หมดแรงเต็มที / burn the candle at both ends = โหมงานหนักหามรุ่งหามค่ำ',
+                flaggedReview: false, retryHistory: []
+            },
+            {
+                id: 'q_thai_1', subject: 'thai', part: 'thai_p4', subtopic: 'ประโยคกำกวม/ประโยคบกพร่อง', level: 2, yearTag: '67',
+                passage: `คำชี้แจง: พิจารณาโครงสร้างและความชัดเจนของประโยคในตัวเลือกทั้ง 5 ข้อต่อไปนี้`,
+                clueSentenceIdx: 0,
+                hint: 'ลองเช็กว่ามีประโยคไหนที่ไม่มี "กริยาหลัก" หรือแปลความหมายได้มากกว่า 1 อย่าง',
+                stem: 'ข้อใดเป็นประโยคที่สมบูรณ์และไม่กำกวม',
+                choices: [
+                    '1. นักวิจัยที่ศึกษาผลกระทบของไมโครพลาสติกในแหล่งน้ำจืดภาคกลางเป็นเวลานาน',
+                    '2. คุณหมอตรวจคนไข้ที่คลินิกด้วยความเอาใจใส่ตั้งแต่เช้าจนถึงเที่ยงวัน',
+                    '3. ตำรวจจับคนร้ายที่กำลังหลบหนีอยู่ในบ้านร้างท้ายซอยเมื่อคืนนี้',
+                    '4. การส่งเสริมให้เยาวชนรักการอ่านหนังสือตั้งแต่วัยเด็กอย่างสม่ำเสมอ',
+                    '5. พนักงานส่งเอกสารนำซองจดหมายไปวางไว้บนโต๊ะของหัวหน้าแผนกเรียบร้อยแล้ว'
+                ],
+                answerIdx: 4,
+                explanation: `• ข้อ 5 ถูก: มีครบทั้งภาคประธาน (พนักงานส่งเอกสาร) และภาคแสดง (นำ...ไปวางไว้...เรียบร้อยแล้ว) ชัดเจนไม่กำกวม\n• ข้อ 1 และ 4 ผิด: เป็นเพียงกลุ่มคำ (นามวลี) ขาดกริยาหลัก\n• ข้อ 2 กำกวม: "ด้วยความเอาใจใส่" ขยาย "ตรวจ" หรือขยาย "คนไข้"?\n• ข้อ 3 กำกวม: "ในบ้านร้างท้ายซอย" หมายถึงคนร้ายหลบหนีอยู่ในบ้านร้าง หรือตำรวจเข้าไปจับในบ้านร้าง?`,
+                antiTrapNote: 'เช็กประโยคบกพร่อง: ตัดส่วนขยาย "ที่/ซึ่ง/อัน" ออกให้หมด แล้วดูว่ายังเหลือ กริยาหลัก ไหม!',
+                flaggedReview: false, retryHistory: []
+            },
+            {
+                id: 'q_soc_1', subject: 'soc', part: 'soc_p3', subtopic: 'นโยบายการเงินการคลัง/เศรษฐกิจโลก', level: 2, yearTag: '67',
+                passage: `สถานการณ์: อัตราเงินเฟ้อทั่วไปของประเทศพุ่งสูงขึ้นอย่างต่อเนื่องจากอุปสงค์ส่วนเกิน ขณะที่ปริมาณเงินหมุนเวียนในระบบเศรษฐกิจมีมากเกินไป`,
+                clueSentenceIdx: 0,
+                hint: 'เงินเฟ้อ = เงินในระบบมากเกินไป ต้อง "ดูดเงินกลับ" เข้าธนาคารกลางและภาครัฐ',
+                stem: 'ธนาคารแห่งประเทศไทยและรัฐบาลควรดำเนินนโยบายควบคู่กันอย่างไรเพื่อแก้ปัญหาดังกล่าว',
+                choices: [
+                    '1. ธปท. ลดอัตราดอกเบี้ยนโยบาย และรัฐบาลจัดทำงบประมาณขาดดุล',
+                    '2. ธปท. ปรับขึ้นอัตราดอกเบี้ยนโยบาย และรัฐบาลจัดทำงบประมาณเกินดุล',
+                    '3. ธปท. ซื้อพันธบัตรรัฐบาลคืนจากประชาชน และรัฐบาลลดอัตราภาษีเงินได้',
+                    '4. ธปท. ลดอัตราเงินสำรองตามกฎหมาย และรัฐบาลเพิ่มโครงการประชานิยม',
+                    '5. ธปท. คงอัตราดอกเบี้ยต่ำ และรัฐบาลกู้เงินมาอัดฉีดเข้าระบบเพิ่ม'
+                ],
+                answerIdx: 1,
+                explanation: `• ข้อ 2 ถูก: แก้เงินเฟ้อต้องใช้นโยบายแบบ "หดตัว" คือ ธปท. ขึ้นดอกเบี้ย (จูงใจให้คนออม ลดการกู้) และรัฐบาลทำงบประมาณเกินดุล (เก็บภาษีให้มากกว่ารายจ่ายเพื่อดูดซับเงินส่วนเกิน)\n• ข้อ 1, 3, 4, 5 ล้วนเป็นการเพิ่มปริมาณเงินในระบบ ซึ่งจะยิ่งทำให้เงินเฟ้อรุนแรงขึ้น`,
+                antiTrapNote: 'จำสูตร: เงินเฟ้อ = ขึ้นดอก + เกินดุล (ดูดเงินออก) | เงินฝืด = ลดดอก + ขาดดุล (อัดเงินเข้า)',
+                flaggedReview: false, retryHistory: []
+            }
+        ];
+
+        // --- 4. STATE MANAGEMENT ---
+        let appState = {
+            vocab: [],
+            vocabGoals: { ox3000: 3000, ox5000: 2000, somsri: 500, suphawat: 500, reading: 300 },
+            questions: [],
+            stats: { total: 0, correct: 0, byPart: {}, streak: 1 },
+            targets: { eng: 75, thai: 72, soc: 64 },
+            examDate: new Date(Date.now() + 60 * 86400000).toISOString().split('T')[0],
+            theme: 'dark'
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem('alevel_studio_pro_v2');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = { ...appState, ...parsed };
+                }
+            } catch (e) { console.warn('Storage read fallback'); }
+
+            if (!appState.vocab || appState.vocab.length === 0) appState.vocab = JSON.parse(JSON.stringify(DEFAULT_VOCAB));
+            if (!appState.questions || appState.questions.length === 0) appState.questions = JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
+            if (!appState.vocabGoals) appState.vocabGoals = { ox3000: 3000, ox5000: 2000, somsri: 500, suphawat: 500, reading: 300 };
+
+            document.documentElement.className = appState.theme || 'dark';
+            document.getElementById('exam-date-input').value = appState.examDate;
+            const savedKey = localStorage.getItem('alevel_custom_gemini_key') || '';
+            const keyInput = document.getElementById('custom-gemini-key-input');
+            if (keyInput) keyInput.value = savedKey;
+        }
+
+        function saveCustomApiKey() {
+            const val = document.getElementById('custom-gemini-key-input').value.trim();
+            localStorage.setItem('alevel_custom_gemini_key', val);
+            if (fbUser) syncNowToCloud();
+            showToast(val ? '🔑 บันทึก Gemini API Key เรียบร้อยแล้ว!' : 'ล้างรหัส API Key แล้ว', 'success');
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('alevel_studio_pro_v2', JSON.stringify(appState));
+            } catch (e) { console.warn('Storage write error'); }
+            scheduleCloudAutoSync();
+        }
+
+        // --- FIREBASE CLOUD AUTH & AUTO-SYNC ---
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let fbUser = null;
+        let cloudSyncTimeout = null;
+
+        function parseFirebaseConfigInput(raw) {
+            const cleaned = raw
+                .replace(/const\s+\w+\s*=\s*/g, '')
+                .replace(/;+\s*$/g, '')
+                .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                .replace(/'/g, '"');
+            return JSON.parse(cleaned);
+        }
+
+        function initFirebaseFromStorage() {
+            // Check if opened via friend invite link (?cfg=...)
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const sharedCfg = params.get('cfg');
+                if (sharedCfg) {
+                    const decodedCfg = decodeURIComponent(escape(atob(sharedCfg)));
+                    parseFirebaseConfigInput(decodedCfg);
+                    localStorage.setItem('alevel_firebase_config', decodedCfg);
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                    showToast('🎉 เชื่อมต่อระบบคลาวด์จากลิงก์เพื่อนสำเร็จ! กดเข้าสู่ระบบด้วย Google ได้เลย', 'success');
+                }
+            } catch (err) { console.warn('Invite link parse skipped'); }
+
+            const savedCfg = localStorage.getItem('alevel_firebase_config');
+            const cfgBox = document.getElementById('firebase-config-textarea');
+            if (cfgBox && savedCfg) cfgBox.value = savedCfg;
+            if (!savedCfg || typeof firebase === 'undefined') return;
+
+            try {
+                const configObj = parseFirebaseConfigInput(savedCfg);
+                if (!firebase.apps.length) fbApp = firebase.initializeApp(configObj);
+                else fbApp = firebase.app();
+
+                fbAuth = firebase.auth();
+                fbDb = firebase.firestore();
+
+                fbAuth.onAuthStateChanged(async (user) => {
+                    fbUser = user;
+                    updateAuthUI();
+                    if (user) {
+                        await pullFromCloudNow(true);
+                    }
+                });
+            } catch (e) {
+                console.warn('Firebase init error:', e);
+            }
+        }
+
+        function saveAndInitFirebaseConfig() {
+            const raw = document.getElementById('firebase-config-textarea').value.trim();
+            if (!raw) {
+                showToast('กรุณาวางโค้ด firebaseConfig ก่อนครับ', 'error');
+                return;
+            }
+            try {
+                parseFirebaseConfigInput(raw);
+                localStorage.setItem('alevel_firebase_config', raw);
+                showToast('✅ บันทึก Firebase Config แล้ว กำลังเชื่อมต่อ...', 'success');
+                setTimeout(() => location.reload(), 600);
+            } catch (e) {
+                showToast('รูปแบบโค้ด firebaseConfig ไม่ถูกต้อง กรุณาก๊อปปี้เฉพาะช่วงปีกกา { ... }', 'error');
+            }
+        }
+
+        function copyFriendInviteLink() {
+            const savedCfg = localStorage.getItem('alevel_firebase_config');
+            if (!savedCfg) {
+                showToast('กรุณาตั้งค่า Firebase Config ก่อนสร้างลิงก์ชวนเพื่อนครับ', 'error');
+                return;
+            }
+            const encoded = btoa(unescape(encodeURIComponent(savedCfg)));
+            const baseUrl = window.location.origin + window.location.pathname;
+            const inviteUrl = `${baseUrl}?cfg=${encoded}`;
+
+            const temp = document.createElement('textarea');
+            temp.value = inviteUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('🔗 คัดลอกลิงก์ชวนเพื่อนแล้ว! ส่งให้เพื่อนเปิดและล็อกอิน Google ได้ทันที', 'success');
+        }
+
+        function updateAuthUI() {
+            const loggedInBox = document.getElementById('auth-logged-in-box');
+            const loginBox = document.getElementById('auth-login-box');
+            const statusDot = document.getElementById('cloud-status-dot');
+            const headerLabel = document.getElementById('header-account-label');
+            const syncBadge = document.getElementById('cloud-sync-badge');
+            const emailEl = document.getElementById('auth-user-email');
+
+            if (fbUser) {
+                if (loggedInBox) loggedInBox.classList.remove('hidden');
+                if (loginBox) loginBox.classList.add('hidden');
+                if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                if (headerLabel) headerLabel.textContent = fbUser.email ? fbUser.email.split('@')[0] : 'ซิงก์แล้ว';
+                if (syncBadge) syncBadge.textContent = '🟢 Online Sync';
+                if (emailEl) emailEl.textContent = fbUser.email || 'Google Account';
+            } else {
+                if (loggedInBox) loggedInBox.classList.add('hidden');
+                if (loginBox) loginBox.classList.remove('hidden');
+                if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                if (headerLabel) headerLabel.textContent = 'เข้าสู่ระบบ';
+                if (syncBadge) syncBadge.textContent = 'Offline';
+            }
+        }
+
+        async function firebaseSignInGoogle() {
+            if (!fbAuth) { showToast('กรุณาวาง Firebase Config ในข้อ 2 ก่อนครับ', 'error'); return; }
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                await fbAuth.signInWithPopup(provider);
+                showToast('🎉 เข้าสู่ระบบด้วย Google สำเร็จ!', 'success');
+            } catch (e) {
+                showToast('เข้าสู่ระบบไม่สำเร็จ: ' + (e.message || ''), 'error');
+            }
+        }
+
+        async function firebaseEmailAuth(mode) {
+            if (!fbAuth) { showToast('กรุณาวาง Firebase Config ในข้อ 2 ก่อนครับ', 'error'); return; }
+            const email = document.getElementById('auth-email-input').value.trim();
+            const pass = document.getElementById('auth-pass-input').value;
+            if (!email || pass.length < 6) {
+                showToast('กรุณากรอกอีเมลและรหัสผ่านอย่างน้อย 6 ตัวอักษร', 'error');
+                return;
+            }
+            try {
+                if (mode === 'register') await fbAuth.createUserWithEmailAndPassword(email, pass);
+                else await fbAuth.signInWithEmailAndPassword(email, pass);
+                showToast('🎉 เข้าสู่ระบบและเชื่อมต่อคลาวด์สำเร็จ!', 'success');
+            } catch (e) {
+                showToast('ผิดพลาด: ' + (e.message || ''), 'error');
+            }
+        }
+
+        async function firebaseSignOutUser() {
+            if (!fbAuth) return;
+            await fbAuth.signOut();
+            showToast('ออกจากระบบแล้ว');
+        }
+
+        function scheduleCloudAutoSync() {
+            if (!fbUser || !fbDb) return;
+            clearTimeout(cloudSyncTimeout);
+            cloudSyncTimeout = setTimeout(() => { syncNowToCloud(true); }, 1500);
+        }
+
+        async function syncNowToCloud(silent = false) {
+            if (!fbUser || !fbDb) return;
+            try {
+                const savedGeminiKey = localStorage.getItem('alevel_custom_gemini_key') || '';
+                await fbDb.collection('alevel_users').doc(fbUser.uid).set({
+                    appState,
+                    geminiKey: savedGeminiKey,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                if (!silent) showToast('☁️ ซิงก์ข้อมูลขึ้นคลาวด์เรียบร้อย!', 'success');
+            } catch (e) {
+                if (!silent) showToast('ซิงก์ขึ้นคลาวด์ไม่สำเร็จ ตรวจสอบสิทธิ์ Firestore Rules', 'error');
+            }
+        }
+
+        async function pullFromCloudNow(silent = false) {
+            if (!fbUser || !fbDb) return;
+            try {
+                const doc = await fbDb.collection('alevel_users').doc(fbUser.uid).get();
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data.appState) {
+                        appState = { ...appState, ...data.appState };
+                        localStorage.setItem('alevel_studio_pro_v2', JSON.stringify(appState));
+                    }
+                    if (data.geminiKey) {
+                        localStorage.setItem('alevel_custom_gemini_key', data.geminiKey);
+                        const kInp = document.getElementById('custom-gemini-key-input');
+                        if (kInp) kInp.value = data.geminiKey;
+                    }
+                    renderDashboard();
+                    if (!silent) showToast('⬇️ ดึงข้อมูลล่าสุดจากคลาวด์สำเร็จ!', 'success');
+                } else {
+                    await syncNowToCloud(true);
+                }
+            } catch (e) {
+                if (!silent) showToast('ไม่สามารถดึงข้อมูลจากคลาวด์ได้', 'error');
+            }
+        }
+
+        // --- 6. AMERICAN ENGLISH SPEECH (LOCKED TO en-US) ---
+        let usVoice = null;
+        function initUSVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            usVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Samantha') || v.name.includes('Alex') || v.name.includes('Google US') || v.name.includes('Natural')))
+                   || voices.find(v => v.lang === 'en-US')
+                   || voices.find(v => v.lang && v.lang.startsWith('en'));
+        }
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = initUSVoice;
+            initUSVoice();
+        }
+
+        function speakAmerican(text, rate = 0.95, pitch = 1.0) {
+            if (!text || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            initUSVoice();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            if (usVoice) utter.voice = usVoice;
+            utter.rate = rate;
+            utter.pitch = pitch;
+            window.speechSynthesis.speak(utter);
+        }
+
+        // --- 7. NAVIGATION & MODALS ---
+        function safeCreateIcons() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
+
+        function switchView(viewName) {
+            ['dashboard', 'exam', 'vocab', 'vault', 'sandbox'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${v}`);
+                if (btn) {
+                    btn.className = v === viewName
+                        ? 'nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-bold bg-indigo-600 text-white'
+                        : 'nav-btn px-3 py-1.5 rounded-lg text-xs font-heading font-semibold hover:opacity-80';
+                }
+            });
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            if (viewName === 'dashboard') renderDashboard();
+            if (viewName === 'exam') { populateBlueprintDropdowns(); filterAndRenderQuestion(); }
+            if (viewName === 'vocab') renderVocabView();
+            if (viewName === 'vault') renderVaultView();
+            safeCreateIcons();
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            document.body.classList.add('modal-open');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            document.body.classList.remove('modal-open');
+        }
+
+        function toggleTheme() {
+            appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+            document.documentElement.className = appState.theme;
+            saveState();
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            const color = type === 'success' ? 'border-emerald-400 text-emerald-200' : type === 'error' ? 'border-rose-400 text-rose-200' : 'border-indigo-400 text-indigo-200';
+            el.className = `app-card border ${color} px-4 py-2.5 rounded-xl text-xs font-heading font-bold shadow-xl transition`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        // --- 8. GLOBAL TIMER (POMODORO / 90-MIN EXAM / BELL MODE) ---
+        let timerMode = 'pomodoro'; // 'pomodoro' or 'exam90'
+        let timerSec = 25 * 60;
+        let timerRunning = false;
+        let bellMode = false;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const el = document.getElementById('global-timer-display');
+            if (bellMode) {
+                el.textContent = timerMode === 'exam90' ? '🔔 สอบ 90น.' : '🔔 Pomodoro';
+                return;
+            }
+            const m = Math.floor(timerSec / 60).toString().padStart(2, '0');
+            const s = (timerSec % 60).toString().padStart(2, '0');
+            el.textContent = `${m}:${s}`;
+        }
+
+        function toggleTimerMode() {
+            timerRunning = false;
+            clearInterval(timerInterval);
+            timerMode = timerMode === 'pomodoro' ? 'exam90' : 'pomodoro';
+            timerSec = timerMode === 'exam90' ? 90 * 60 : 25 * 60;
+            updateTimerDisplay();
+            showToast(timerMode === 'exam90' ? 'สลับเป็นโหมดจับเวลาสอบจริง 90:00 นาที' : 'สลับเป็นโหมด Pomodoro 25:00 นาที');
+        }
+
+        function toggleBellMode() {
+            bellMode = !bellMode;
+            updateTimerDisplay();
+            showToast(bellMode ? '🔔 เปิดโหมดซ่อนตัวเลข (เตือนเสียงกริ่ง 15 และ 5 นาทีสุดท้าย)' : 'แสดงตัวเลขนาฬิกาปกติ');
+        }
+
+        function toggleTimerRun() {
+            timerRunning = !timerRunning;
+            if (timerRunning) {
+                timerInterval = setInterval(() => {
+                    if (timerSec > 0) {
+                        timerSec--;
+                        updateTimerDisplay();
+                        if (timerSec === 15 * 60) showToast('🔔 กริ่งเตือนสนามสอบ: เหลือเวลา 15 นาทีสุดท้าย!', 'error');
+                        if (timerSec === 5 * 60) showToast('🔔 กริ่งเตือนสนามสอบ: เหลือเวลา 5 นาทีสุดท้าย! รีบเช็กกระดาษคำตอบ', 'error');
+                    } else {
+                        clearInterval(timerInterval);
+                        timerRunning = false;
+                        showToast('⏰ หมดเวลาแล้ว!', 'error');
+                    }
+                }, 1000);
+            } else {
+                clearInterval(timerInterval);
+            }
+        }
+
+        // --- 9. DASHBOARD LOGIC ---
+        function updateExamDate(val) {
+            appState.examDate = val;
+            saveState();
+            renderDashboard();
+        }
+
+        function renderDashboard() {
+            const diffDays = Math.max(1, Math.ceil((new Date(appState.examDate) - new Date()) / 86400000));
+            document.getElementById('countdown-days').textContent = diffDays;
+
+            const dueVocab = appState.vocab.filter(v => v.status !== 'mastered').length;
+            const trapCount = appState.questions.filter(q => q.flaggedReview || (q.antiTrapNote && q.antiTrapNote.trim())).length;
+            document.getElementById('dash-due-vocab').textContent = dueVocab;
+            document.getElementById('dash-trap-count').textContent = trapCount;
+            document.getElementById('dash-streak-count').textContent = `${appState.stats.streak || 1} 🔥`;
+
+            const qPerDay = Math.max(10, Math.ceil((appState.questions.length * 3) / diffDays));
+            const vPerDay = Math.max(5, Math.ceil(dueVocab / Math.min(diffDays, 14)));
+            document.getElementById('daily-quota-text').textContent = `ทำโจทย์อย่างน้อย ${qPerDay} ข้อ + ทวนศัพท์ ${vPerDay} คำ + เก็บจุดกันตาย 2 ข้อ`;
+
+            // Render TCAS Score Gap Tracker
+            const gapContainer = document.getElementById('tcas-gap-cards');
+            gapContainer.innerHTML = ['eng', 'thai', 'soc'].map(sub => {
+                const bp = BLUEPRINT[sub];
+                const subQs = appState.questions.filter(q => q.subject === sub);
+                const attempted = subQs.filter(q => q.retryHistory && q.retryHistory.length > 0);
+                const correctLatest = attempted.filter(q => q.retryHistory[q.retryHistory.length - 1].correct).length;
+                const acc = attempted.length ? (correctLatest / attempted.length) : 0.62;
+                const predicted = Math.round(acc * 100);
+                const target = appState.targets[sub] || bp.targetDefault;
+                const gapScore = Math.max(0, target - predicted);
+                const ptsPerQ = 100 / bp.totalQ;
+                const neededQ = Math.ceil(gapScore / ptsPerQ);
+
+                return `
+                    <div class="p-4 rounded-2xl app-subtle border space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-heading font-bold text-xs">${bp.name}</span>
+                            <div class="flex items-center gap-1 text-xs">
+                                <span class="opacity-65">เป้า:</span>
+                                <input type="number" value="${target}" min="10" max="100" onchange="appState.targets['${sub}']=parseInt(this.value)||70; saveState(); renderDashboard();" class="w-12 text-center font-mono font-bold app-card border rounded px-1 py-0.5">
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <span class="text-2xl font-heading font-extrabold text-indigo-400">${predicted} <span class="text-xs font-normal opacity-65">/ 100</span></span>
+                            <span class="text-xs font-heading font-bold ${neededQ === 0 ? 'text-emerald-400' : 'text-amber-400'}">
+                                ${neededQ === 0 ? '🎉 ถึงเป้าแล้ว!' : `ขาดอีก ~${neededQ} ข้อ`}
+                            </span>
+                        </div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                            <div class="bg-gradient-to-r from-indigo-500 to-emerald-400 h-full" style="width: ${Math.min(100, (predicted / target) * 100)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startDailyWarmup() {
+            showToast('⚡ เริ่มภารกิจทวนด่วน 5 นาที: เปิดคิวทวนศัพท์ที่ใกล้ลืมก่อนเลย!');
+            switchView('vocab');
+        }
+
+        // --- 10. EXAM ARENA LOGIC ---
+        let curSubject = 'eng';
+        let curLevel = 2;
+        let filteredQuestions = [];
+        let curQIndex = 0;
+        let selectedChoiceIdx = null;
+        let eliminatedChoices = new Set();
+        let tapMode = 'word'; // 'word' or 'sentence'
+        let selectedSentenceIdx = null;
+        let sentenceHighlights = {}; // { "qId_sIdx": "hl-yellow" }
+        let undoStack = [];
+        let paceSeconds = 0;
+        let paceInterval = null;
+        let skimInterval = null;
+
+        function enterSubjectExam(sub) {
+            curSubject = sub;
+            switchView('exam');
+        }
+
+        function selectExamSubject(sub) {
+            curSubject = sub;
+            ['eng', 'thai', 'soc'].forEach(s => {
+                const btn = document.getElementById(`sub-tab-${s}`);
+                btn.className = s === sub
+                    ? 'px-3.5 py-2 rounded-xl font-heading font-bold text-xs bg-indigo-600 text-white'
+                    : 'px-3.5 py-2 rounded-xl font-heading font-bold text-xs app-subtle border';
+            });
+            populateBlueprintDropdowns();
+            filterAndRenderQuestion();
+        }
+
+        function setExamLevel(lvl) {
+            curLevel = lvl;
+            [1, 2, 3].forEach(l => {
+                document.getElementById(`lvl-btn-${l}`).className = l === lvl
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold bg-indigo-600 text-white'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-heading font-bold opacity-75';
+            });
+            renderCurrentQuestion();
+        }
+
+        function populateBlueprintDropdowns() {
+            const bp = BLUEPRINT[curSubject];
+            const partSel = document.getElementById('exam-part-select');
+            partSel.innerHTML = `<option value="ALL">ทุกส่วนของ ${bp.name}</option>` +
+                bp.parts.map(p => `<option value="${p.id}">${p.label}</option>`).join('');
+            onPartSelectChange(false);
+        }
+
+        function onPartSelectChange(shouldRender = true) {
+            const partVal = document.getElementById('exam-part-select').value;
+            const subSel = document.getElementById('exam-subtopic-select');
+            const bp = BLUEPRINT[curSubject];
+            let subs = [];
+            if (partVal === 'ALL') {
+                bp.parts.forEach(p => subs.push(...p.subs));
+            } else {
+                const found = bp.parts.find(p => p.id === partVal);
+                if (found) subs = found.subs;
+            }
+            subSel.innerHTML = `<option value="ALL">ทุกหัวข้อย่อย (${subs.length} เรื่อง)</option>` +
+                subs.map(s => `<option value="${s}">${s}</option>`).join('');
+            if (shouldRender) filterAndRenderQuestion();
+        }
+
+        function filterAndRenderQuestion() {
+            const partVal = document.getElementById('exam-part-select').value;
+            const subVal = document.getElementById('exam-subtopic-select').value;
+            const yearVal = document.getElementById('exam-year-tag-filter').value;
+
+            let list = appState.questions.filter(q => q.subject === curSubject);
+            if (partVal !== 'ALL') list = list.filter(q => q.part === partVal);
+            if (subVal !== 'ALL') list = list.filter(q => q.subtopic === subVal);
+            if (yearVal !== 'ALL') list = list.filter(q => (q.yearTag || '67') === yearVal);
+
+            filteredQuestions = list.length ? list : appState.questions.filter(q => q.subject === curSubject);
+            curQIndex = 0;
+            renderCurrentQuestion();
+        }
+
+        function splitSentences(text) {
+            if (!text) return [];
+            const raw = text.match(/[^.!?\n]+[.!?]+|[^.!?\n]+/g) || [text];
+            return raw.map(s => s.trim()).filter(Boolean);
+        }
+
+        function setTapMode(mode) {
+            tapMode = mode;
+            document.getElementById('tap-mode-word').className = mode === 'word'
+                ? 'px-2 py-1 rounded-lg bg-amber-400 text-slate-950'
+                : 'px-2 py-1 rounded-lg opacity-75';
+            document.getElementById('tap-mode-sentence').className = mode === 'sentence'
+                ? 'px-2 py-1 rounded-lg bg-purple-600 text-white'
+                : 'px-2 py-1 rounded-lg opacity-75';
+            renderPassageInteractive();
+        }
+
+        function renderPassageInteractive() {
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+            const container = document.getElementById('passage-container');
+            const sentences = splitSentences(q.passage);
+
+            container.innerHTML = sentences.map((sent, sIdx) => {
+                const isSel = selectedSentenceIdx === sIdx;
+                const hlClass = sentenceHighlights[`${q.id}_${sIdx}`] || '';
+
+                if (tapMode === 'sentence') {
+                    return `
+                        <span onclick="selectSentenceUnit(${sIdx})" class="sent-unit inline-block cursor-pointer ${isSel ? 'selected' : ''} ${hlClass}">
+                            ${sent}
+                            <button onclick="event.stopPropagation(); openDeconstructForText(\`${sent.replace(/`/g, "'")}\`)" class="ml-1 px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-heading font-bold align-middle" title="ชำแหละประโยคนี้">🔍</button>
+                        </span>
+                    `;
+                } else {
+                    // Word Tap Mode (for instant English vocab capture)
+                    const tokens = sent.split(/(\s+)/).map(tok => {
+                        const clean = tok.replace(/[^a-zA-Z-]/g, '');
+                        if (clean.length >= 3 && curSubject === 'eng') {
+                            return `<span onclick="event.stopPropagation(); openInstantVocabCapture('${clean}', \`${sent.replace(/`/g, "'")}\`)" class="word-token">${tok}</span>`;
+                        }
+                        return tok;
+                    }).join('');
+
+                    return `<span id="sent-dom-${sIdx}" class="sent-unit ${isSel ? 'selected' : ''} ${hlClass}">${tokens}</span>`;
+                }
+            }).join(' ');
+        }
+
+        function selectSentenceUnit(sIdx) {
+            selectedSentenceIdx = (selectedSentenceIdx === sIdx) ? null : sIdx;
+            const bar = document.getElementById('sentence-action-bar');
+            if (selectedSentenceIdx !== null) bar.classList.remove('hidden');
+            else bar.classList.add('hidden');
+            renderPassageInteractive();
+        }
+
+        function clearSentenceSelection() {
+            selectedSentenceIdx = null;
+            document.getElementById('sentence-action-bar').classList.add('hidden');
+            renderPassageInteractive();
+        }
+
+        function applyHighlightToSelected(hlClass) {
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+            const targetIdx = selectedSentenceIdx !== null ? selectedSentenceIdx : 0;
+            const key = `${q.id}_${targetIdx}`;
+            undoStack.push({ key, prev: sentenceHighlights[key] || '' });
+            sentenceHighlights[key] = hlClass;
+            renderPassageInteractive();
+        }
+
+        function clearSelectedHighlight() {
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+            const targetIdx = selectedSentenceIdx !== null ? selectedSentenceIdx : 0;
+            const key = `${q.id}_${targetIdx}`;
+            undoStack.push({ key, prev: sentenceHighlights[key] || '' });
+            delete sentenceHighlights[key];
+            renderPassageInteractive();
+        }
+
+        function undoLastAction() {
+            const last = undoStack.pop();
+            if (!last) return;
+            if (last.prev) sentenceHighlights[last.key] = last.prev;
+            else delete sentenceHighlights[last.key];
+            renderPassageInteractive();
+        }
+
+        function openSentencePickerModal() {
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+            const sentences = splitSentences(q.passage);
+            document.getElementById('sentence-picker-list').innerHTML = sentences.map((s, idx) => `
+                <div onclick="closeModal('sentence-picker-modal'); openDeconstructForText(\`${s.replace(/`/g, "'")}\`)" class="cursor-pointer p-3.5 rounded-2xl app-subtle border hover:border-purple-400 transition space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-heading font-bold text-purple-400">ประโยคที่ ${idx + 1}</span>
+                        <span class="text-xs text-purple-300 font-heading font-bold">แตะเพื่อชำแหละ →</span>
+                    </div>
+                    <p class="font-eng text-xs leading-relaxed">${s}</p>
+                </div>
+            `).join('');
+            openModal('sentence-picker-modal');
+        }
+
+        function deconstructSelectedSentence() {
+            const q = filteredQuestions[curQIndex];
+            const sentences = splitSentences(q.passage);
+            const target = sentences[selectedSentenceIdx ?? 0] || q.passage;
+            openDeconstructForText(target);
+        }
+
+        function renderCurrentQuestion() {
+            clearInterval(paceInterval);
+            clearInterval(skimInterval);
+            document.getElementById('skimming-banner').classList.add('hidden');
+            document.getElementById('passage-container').classList.remove('blur-md');
+
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+
+            selectedChoiceIdx = null;
+            eliminatedChoices.clear();
+            selectedSentenceIdx = null;
+            document.getElementById('sentence-action-bar').classList.add('hidden');
+            document.getElementById('explanation-card').classList.add('hidden');
+            document.getElementById('inline-tutor-reply').classList.add('hidden');
+            document.getElementById('lucky-guess-checkbox').checked = false;
+
+            // Badges
+            document.getElementById('q-badge-info').textContent = `ข้อ ${curQIndex + 1}/${filteredQuestions.length} • ${q.subtopic}`;
+            const histBadge = document.getElementById('q-retry-history-badge');
+            if (q.retryHistory && q.retryHistory.length > 0) {
+                const first = q.retryHistory[0];
+                histBadge.classList.remove('hidden');
+                histBadge.textContent = `รอบก่อน: ${first.correct ? 'ถูก' : 'ผิด'} (${first.sec} วิ)`;
+            } else {
+                histBadge.classList.add('hidden');
+            }
+
+            // Optional 2-Person Dialogue Audio button (only for 82 Eng Part 1)
+            const audioBtn = document.getElementById('dialogue-audio-btn');
+            if (q.subject === 'eng' && q.part === 'eng_p1') audioBtn.classList.remove('hidden');
+            else audioBtn.classList.add('hidden');
+
+            // Level 1 Hint visibility
+            const hintBox = document.getElementById('lv1-hint-box');
+            const hintText = document.getElementById('lv1-hint-text');
+            hintText.classList.add('hidden');
+            if (curLevel === 1) {
+                hintBox.classList.remove('hidden');
+                hintText.textContent = q.hint || 'ลองตัดช้อยส์ที่กล่าวเกินจริงหรือไม่พบในบทความออกก่อน';
+            } else {
+                hintBox.classList.add('hidden');
+            }
+
+            renderPassageInteractive();
+            document.getElementById('question-stem').textContent = q.stem;
+            document.getElementById('q-antitrap-note').value = q.antiTrapNote || '';
+
+            renderChoicesList();
+            startPerQuestionPaceTimer();
+            lucide.createIcons();
+        }
+
+        function renderChoicesList() {
+            const q = filteredQuestions[curQIndex];
+            const box = document.getElementById('choices-container');
+            box.innerHTML = q.choices.map((ch, idx) => {
+                const isSel = selectedChoiceIdx === idx;
+                const isElim = eliminatedChoices.has(idx);
+                return `
+                    <div onclick="selectChoice(${idx})" class="cursor-pointer p-3 rounded-xl border transition flex items-center justify-between gap-2 ${isSel ? 'border-indigo-400 bg-indigo-500/20' : 'app-subtle hover:border-slate-500'} ${isElim ? 'opacity-40 line-through' : ''}">
+                        <span class="text-xs sm:text-sm leading-snug">${ch}</span>
+                        <button onclick="event.stopPropagation(); toggleEliminateChoice(${idx})" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 shrink-0" title="ขีดฆ่าช้อยส์ที่ตัดทิ้ง">
+                            ✂️
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectChoice(idx) {
+            if (eliminatedChoices.has(idx)) eliminatedChoices.delete(idx);
+            selectedChoiceIdx = idx;
+            renderChoicesList();
+        }
+
+        function toggleEliminateChoice(idx) {
+            if (eliminatedChoices.has(idx)) eliminatedChoices.delete(idx);
+            else {
+                eliminatedChoices.add(idx);
+                if (selectedChoiceIdx === idx) selectedChoiceIdx = null;
+            }
+            renderChoicesList();
+        }
+
+        function toggleQuestionHint() {
+            document.getElementById('lv1-hint-text').classList.toggle('hidden');
+        }
+
+        function startPerQuestionPaceTimer() {
+            paceSeconds = 0;
+            const targetSec = curLevel === 3 ? Math.round(BLUEPRINT[curSubject].avgSec * 0.8) : BLUEPRINT[curSubject].avgSec;
+            document.getElementById('pace-target-label').textContent = `${targetSec} วิ`;
+
+            paceInterval = setInterval(() => {
+                paceSeconds++;
+                const m = Math.floor(paceSeconds / 60).toString().padStart(2, '0');
+                const s = (paceSeconds % 60).toString().padStart(2, '0');
+                const lbl = document.getElementById('pace-elapsed-label');
+                const bar = document.getElementById('pace-progress-bar');
+                lbl.textContent = `${m}:${s}`;
+
+                const pct = Math.min(100, (paceSeconds / targetSec) * 100);
+                bar.style.width = `${pct}%`;
+
+                if (paceSeconds <= targetSec * 0.75) {
+                    lbl.className = 'font-mono font-bold text-emerald-400';
+                    bar.className = 'h-full bg-emerald-400 transition-all';
+                } else if (paceSeconds <= targetSec) {
+                    lbl.className = 'font-mono font-bold text-amber-400';
+                    bar.className = 'h-full bg-amber-400 transition-all';
+                } else {
+                    lbl.className = 'font-mono font-bold text-rose-400';
+                    bar.className = 'h-full bg-rose-500 transition-all';
+                }
+            }, 1000);
+        }
+
+        function toggleSkimmingMode() {
+            const banner = document.getElementById('skimming-banner');
+            const passage = document.getElementById('passage-container');
+            clearInterval(skimInterval);
+            let left = 45;
+            banner.classList.remove('hidden');
+            passage.classList.remove('blur-md');
+            document.getElementById('skim-countdown').textContent = `${left}s`;
+
+            skimInterval = setInterval(() => {
+                left--;
+                document.getElementById('skim-countdown').textContent = `${left}s`;
+                if (left <= 0) {
+                    clearInterval(skimInterval);
+                    passage.classList.add('blur-md');
+                    showToast('⏱️ หมดเวลา Skimming 45 วิ! ลองตอบคำถามจากใจความที่จับได้', 'info');
+                }
+            }, 1000);
+        }
+
+        function toggleDialogueAudio() {
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+            const lines = q.passage.split('\n').filter(Boolean);
+            let idx = 0;
+            function speakNextLine() {
+                if (idx >= lines.length) return;
+                const cleanLine = lines[idx].replace(/^[A-Za-z]+:\s*/, '').replace(/_+/g, 'blank');
+                const pitch = idx % 2 === 0 ? 1.15 : 0.85; // Alternating Female / Male pitch
+                initUSVoice();
+                const utter = new SpeechSynthesisUtterance(cleanLine);
+                utter.lang = 'en-US';
+                if (usVoice) utter.voice = usVoice;
+                utter.pitch = pitch;
+                utter.rate = 0.95;
+                utter.onend = () => { idx++; speakNextLine(); };
+                window.speechSynthesis.speak(utter);
+            }
+            window.speechSynthesis.cancel();
+            speakNextLine();
+            showToast('🔊 กำลังเล่นเสียงบทสนทนา 2 คน (สำเนียงอเมริกัน)');
+        }
+
+        function submitAnswer() {
+            if (selectedChoiceIdx === null) {
+                showToast('กรุณาเลือกคำตอบก่อนตรวจครับ', 'error');
+                return;
+            }
+            clearInterval(paceInterval);
+            document.getElementById('passage-container').classList.remove('blur-md');
+
+            const q = filteredQuestions[curQIndex];
+            const isCorrect = selectedChoiceIdx === q.answerIdx;
+            const isLuckyGuess = document.getElementById('lucky-guess-checkbox').checked;
+
+            if (!q.retryHistory) q.retryHistory = [];
+            const prevAttempt = q.retryHistory[q.retryHistory.length - 1];
+            q.retryHistory.push({ correct: isCorrect, sec: paceSeconds, date: new Date().toLocaleDateString('th-TH') });
+
+            if (!isCorrect || isLuckyGuess) q.flaggedReview = true;
+            else if (isCorrect && !isLuckyGuess && prevAttempt) q.flaggedReview = false;
+
+            saveState();
+
+            // Show Explanation
+            const expCard = document.getElementById('explanation-card');
+            const expBody = document.getElementById('explanation-body');
+            expCard.classList.remove('hidden');
+
+            let statusBanner = isCorrect
+                ? `<div class="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 font-heading font-bold">🎉 ตอบถูกต้อง! (ใช้เวลา ${paceSeconds} วินาที) ${isLuckyGuess ? '— ปักหมุด "เดาถูก" เข้าสมุดทวนแล้ว' : ''}</div>`
+                : `<div class="p-2.5 rounded-xl bg-rose-500/20 text-rose-300 font-heading font-bold">❌ ยังไม่ถูก (เฉลยคือข้อ ${q.answerIdx + 1}) — ส่งเข้าสมุดทวนซ้ำแล้ว</div>`;
+
+            if (prevAttempt) {
+                statusBanner += `<div class="p-2 rounded-lg app-subtle border text-[11px] text-indigo-300 font-heading">📈 เทียบสถิติ: รอบก่อน (${prevAttempt.correct ? 'ถูก' : 'ผิด'} ${prevAttempt.sec} วิ) → รอบนี้ (${isCorrect ? 'ถูก' : 'ผิด'} ${paceSeconds} วิ)</div>`;
+            }
+
+            expBody.innerHTML = statusBanner + `<div class="whitespace-pre-line pt-1">${q.explanation}</div>`;
+        }
+
+        function triggerEvidenceRadar() {
+            const q = filteredQuestions[curQIndex];
+            const idx = q.clueSentenceIdx ?? 0;
+            const el = document.getElementById(`sent-dom-${idx}`);
+            if (el) {
+                el.classList.add('clue-radar');
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showToast('📡 ไฮไลต์ประโยคหลักฐานตัวจริงในบทความแล้ว!', 'success');
+            }
+        }
+
+        function saveQuestionAntiTrapNote() {
+            const q = filteredQuestions[curQIndex];
+            if (!q) return;
+            q.antiTrapNote = document.getElementById('q-antitrap-note').value;
+            q.flaggedReview = true;
+            saveState();
+            showToast('📌 บันทึกจุดกันตายเข้าสมุดทวนเรียบร้อย!', 'success');
+        }
+
+        function appendNoteTag(tag) {
+            const box = document.getElementById('q-antitrap-note');
+            if (!box.value.includes(tag)) {
+                box.value = (box.value + ' ' + tag).trim();
+            }
+        }
+
+        function prevQuestion() {
+            if (curQIndex > 0) { curQIndex--; renderCurrentQuestion(); }
+        }
+        function nextQuestion() {
+            if (curQIndex < filteredQuestions.length - 1) { curQIndex++; renderCurrentQuestion(); }
+            else showToast('ครบข้อสุดท้ายในหมวดนี้แล้ว กด "AI ออกโจทย์แนวนี้" เพิ่มได้ครับ');
+        }
+
+        async function askInlineTutor() {
+            const q = filteredQuestions[curQIndex];
+            const userAsk = document.getElementById('inline-tutor-input').value.trim();
+            if (!userAsk || !q) return;
+            const btn = document.getElementById('btn-inline-tutor');
+            const replyBox = document.getElementById('inline-tutor-reply');
+            btn.disabled = true; btn.textContent = '...';
+            replyBox.classList.remove('hidden');
+            replyBox.textContent = '⏳ AI ติวเตอร์กำลังอธิบายจุดที่คุณสงสัย...';
+
+            try {
+                const ans = await callGemini({
+                    prompt: `คุณคือติวเตอร์ข้อสอบ A-Level ของไทย ตอบคำถามนักเรียนอย่างกระชับ ชัดเจน เข้าใจง่าย\nบทความ: ${q.passage}\nโจทย์: ${q.stem}\nตัวเลือก: ${q.choices.join(' | ')}\nคำถามนักเรียน: ${userAsk}`
+                });
+                replyBox.textContent = ans;
+            } catch (e) {
+                replyBox.textContent = 'ไม่สามารถเชื่อมต่อ AI ได้ในขณะนี้';
+            } finally {
+                btn.disabled = false; btn.textContent = 'ถาม AI';
+            }
+        }
+
+        async function generateAIExamQuestion() {
+            const btn = document.getElementById('btn-ai-gen-q');
+            btn.disabled = true; btn.textContent = '⏳ กำลังออกโจทย์...';
+            const subtopic = document.getElementById('exam-subtopic-select').value;
+            const part = document.getElementById('exam-part-select').value;
+            const bp = BLUEPRINT[curSubject];
+            const choiceCount = curSubject === 'eng' ? 4 : 5;
+
+            // Style cloning from imported questions if available
+            const importedRef = appState.questions.find(q => q.subject === curSubject && q.yearTag === 'IMPORTED');
+            const styleNote = importedRef ? `Use this real past exam question as style & difficulty reference: "${importedRef.stem}"` : '';
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    passage: { type: "STRING" },
+                    stem: { type: "STRING" },
+                    choices: { type: "ARRAY", items: { type: "STRING" } },
+                    answerIdx: { type: "INTEGER" },
+                    clueSentenceIdx: { type: "INTEGER" },
+                    hint: { type: "STRING" },
+                    explanation: { type: "STRING" }
+                },
+                required: ["passage", "stem", "choices", "answerIdx", "clueSentenceIdx", "hint", "explanation"]
+            };
+
+            try {
+                const res = await callGemini({
+                    prompt: `Create 1 authentic Thai TCAS A-Level ${bp.name} multiple-choice question (${choiceCount} choices) for topic "${subtopic === 'ALL' ? bp.parts[0].subs[0] : subtopic}" at difficulty level ${curLevel}/3. ${styleNote} Provide detailed Thai distractor analysis in "explanation" explaining why each wrong choice is a trap.`,
+                    schema
+                });
+                const newQ = {
+                    id: `q_ai_${Date.now()}`, subject: curSubject,
+                    part: part === 'ALL' ? bp.parts[0].id : part,
+                    subtopic: subtopic === 'ALL' ? bp.parts[0].subs[0] : subtopic,
+                    level: curLevel, yearTag: '67', ...res, antiTrapNote: '', flaggedReview: false, retryHistory: []
+                };
+                appState.questions.unshift(newQ);
+                saveState();
+                filterAndRenderQuestion();
+                showToast('✨ สร้างข้อสอบใหม่แนว A-Level เรียบร้อย!', 'success');
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาดในการสร้างโจทย์', 'error');
+            } finally {
+                btn.disabled = false; btn.textContent = '✨ AI ออกโจทย์แนวนี้';
+            }
+        }
+
+        // --- 11. SENTENCE DECONSTRUCTOR (3 FORMATS) ---
+        function openDeconstructForText(text) {
+            window._currentDeconstructText = text;
+            document.getElementById('deconstruct-edit-input').value = text;
+            openModal('deconstruct-modal');
+            switchDeconstructTab(1);
+            runDeconstructAI(text);
+        }
+
+        function runSandboxDeconstruct() {
+            const txt = document.getElementById('sandbox-text-input').value.trim();
+            if (txt) openDeconstructForText(txt);
+        }
+
+        function switchDeconstructTab(num) {
+            [1, 2, 3].forEach(n => {
+                document.getElementById(`dtab-${n}`).className = n === num
+                    ? 'flex-1 py-2 px-2 rounded-lg text-xs font-heading font-bold bg-purple-600 text-white'
+                    : 'flex-1 py-2 px-2 rounded-lg text-xs font-heading font-semibold';
+                document.getElementById(`dpanel-${n}`).classList.toggle('hidden', n !== num);
+            });
+        }
+
+        async function runDeconstructAI(sentenceText) {
+            const load = document.getElementById('deconstruct-loading');
+            load.classList.remove('hidden');
+            [1, 2, 3].forEach(n => document.getElementById(`dpanel-${n}`).innerHTML = '');
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    segments: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                text: { type: "STRING" },
+                                role: { type: "STRING", enum: ["S", "V", "O", "MOD"] },
+                                labelTh: { type: "STRING" },
+                                meaningTh: { type: "STRING" }
+                            },
+                            required: ["text", "role", "labelTh", "meaningTh"]
+                        }
+                    },
+                    naturalThai: { type: "STRING" }
+                },
+                required: ["segments", "naturalThai"]
+            };
+
+            try {
+                const data = await callGemini({
+                    prompt: `Break down this English sentence into sequential grammatical chunks (S = Main Subject, V = Main Verb, O = Object/Complement, MOD = Modifier/Clause/Transition) for a Thai A-Level student. Sentence: "${sentenceText}"`,
+                    schema
+                });
+
+                const roleColors = {
+                    S: 'bg-sky-500/25 border-sky-400 text-sky-200',
+                    V: 'bg-emerald-500/25 border-emerald-400 text-emerald-200',
+                    O: 'bg-purple-500/25 border-purple-400 text-purple-200',
+                    MOD: 'bg-amber-500/20 border-amber-400/70 text-amber-200'
+                };
+
+                // Format 1: Color-Coded In-Line
+                document.getElementById('dpanel-1').innerHTML = `
+                    <div class="flex flex-wrap gap-2 text-[11px] font-heading">
+                        <span class="px-2 py-0.5 rounded bg-sky-500/25 text-sky-300">ฟ้า = ประธาน (S)</span>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300">เขียว = กริยาหลัก (V)</span>
+                        <span class="px-2 py-0.5 rounded bg-purple-500/25 text-purple-300">ม่วง = กรรม/ส่วนเติมเต็ม (O)</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">ส้ม = ส่วนขยาย/อนุประโยค</span>
+                    </div>
+                    <div class="p-4 rounded-2xl app-subtle border leading-loose font-eng text-sm flex flex-wrap gap-1.5">
+                        ${data.segments.map(seg => `
+                            <span class="px-2 py-1 rounded-lg border ${roleColors[seg.role] || roleColors.MOD}" title="${seg.labelTh}: ${seg.meaningTh}">
+                                <sup class="text-[9px] font-bold mr-0.5">[${seg.role}]</sup>${seg.text}
+                            </span>
+                        `).join('')}
+                    </div>
+                    <div class="p-3.5 rounded-xl app-subtle border text-xs">
+                        <strong class="text-emerald-400">คำแปลภาพรวม:</strong> ${data.naturalThai}
+                    </div>
+                `;
+
+                // Format 2: Chunk-by-Chunk Tree with Hide/Reveal Translation
+                document.getElementById('dpanel-2').innerHTML = data.segments.map((seg, idx) => `
+                    <div class="p-3 rounded-xl app-subtle border ${seg.role === 'MOD' ? 'ml-5 border-l-4 border-l-amber-400' : 'border-l-4 border-l-sky-400'} space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-heading font-bold opacity-75">${seg.labelTh}</span>
+                            <button onclick="document.getElementById('chunk-tr-${idx}').classList.toggle('hidden')" class="text-[11px] text-purple-300 underline">ซ่อน/เปิดคำแปล</button>
+                        </div>
+                        <div class="font-eng text-xs font-semibold">${seg.text}</div>
+                        <div id="chunk-tr-${idx}" class="text-xs text-emerald-300">→ ${seg.meaningTh}</div>
+                    </div>
+                `).join('');
+
+                // Format 3: Parallel Translation
+                document.getElementById('dpanel-3').innerHTML = data.segments.map(seg => `
+                    <div class="p-3 rounded-xl app-subtle border space-y-1">
+                        <div class="font-eng text-xs font-semibold text-indigo-200">${seg.text}</div>
+                        <div class="text-xs text-amber-300">${seg.meaningTh} <span class="opacity-60">(${seg.labelTh})</span></div>
+                    </div>
+                `).join('');
+
+            } catch (e) {
+                document.getElementById('dpanel-1').innerHTML = `<div class="text-xs text-rose-400">ไม่สามารถวิเคราะห์ประโยคได้ กรุณาลองใหม่อีกครั้ง</div>`;
+            } finally {
+                load.classList.add('hidden');
+            }
+        }
+
+        // --- 12. VOCABULARY 3D FLASHCARDS, GOALS & AI CAPTURE ---
+        let fcFilter = 'due';
+        let fcGoalFilter = 'ALL';
+        let fcIdx = 0;
+        let fcAltMode = false;
+        let oneHandedActive = false;
+
+        function switchVocabTab(tab) {
+            ['cards', 'reading', 'minigame'].forEach(t => {
+                document.getElementById(`vpanel-${t}`).classList.toggle('hidden', t !== tab);
+                document.getElementById(`vtab-${t}`).className = t === tab
+                    ? 'px-3.5 py-2 rounded-xl font-heading font-bold text-xs bg-amber-400 text-slate-950'
+                    : 'px-3.5 py-2 rounded-xl font-heading font-bold text-xs app-subtle border';
+            });
+        }
+
+        function setVocabGoalFilter(trackId) {
+            fcGoalFilter = trackId;
+            fcIdx = 0;
+            renderVocabView();
+        }
+
+        function renderVocabGoalTracks() {
+            const grid = document.getElementById('vocab-goal-tracks-grid');
+            if (!grid) return;
+
+            const allBtn = document.getElementById('vgoal-btn-ALL');
+            if (allBtn) {
+                allBtn.className = fcGoalFilter === 'ALL'
+                    ? 'px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-heading font-bold text-xs self-start'
+                    : 'px-3 py-1.5 rounded-xl app-subtle border font-heading font-semibold text-xs self-start';
+            }
+
+            grid.innerHTML = VOCAB_TRACK_META.map(t => {
+                const wordsInTrack = appState.vocab.filter(v => (v.track || 'ox3000') === t.id);
+                const mastered = wordsInTrack.filter(v => v.status === 'mastered').length;
+                const totalSaved = wordsInTrack.length;
+                const goal = appState.vocabGoals[t.id] || t.defaultGoal;
+                const pct = Math.min(100, Math.round((mastered / Math.max(1, goal)) * 100));
+                const isSelected = fcGoalFilter === t.id;
+
+                return `
+                    <div onclick="setVocabGoalFilter('${t.id}')" class="cursor-pointer p-3.5 rounded-2xl app-subtle border transition space-y-2 ${isSelected ? 'ring-2 ring-amber-400 border-amber-400' : 'hover:border-indigo-400'}">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-heading font-bold ${t.color}">${t.badge}</span>
+                            <div onclick="event.stopPropagation()" class="flex items-center gap-1 text-[10px]">
+                                <span class="opacity-60">เป้า:</span>
+                                <input type="number" value="${goal}" min="10" max="10000" onchange="appState.vocabGoals['${t.id}']=parseInt(this.value)||${t.defaultGoal}; saveState(); renderVocabGoalTracks();" class="w-12 text-center font-mono font-bold app-card border rounded py-0.5">
+                            </div>
+                        </div>
+                        <div class="font-heading font-bold text-sm">${t.title}</div>
+                        <div class="flex items-baseline justify-between text-xs">
+                            <span>จำแม่น <strong>${mastered}</strong> / ${goal} คำ</span>
+                            <span class="opacity-65 text-[11px]">(ในคลัง ${totalSaved})</span>
+                        </div>
+                        <div class="w-full bg-slate-700/40 h-1.5 rounded-full overflow-hidden">
+                            <div class="${t.bar} h-full rounded-full" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="flex gap-1 pt-1" onclick="event.stopPropagation()">
+                            <button onclick="aiPopulateTrackWords('${t.id}')" id="btn-pop-${t.id}" class="flex-1 py-1 px-1.5 rounded-lg bg-indigo-600/25 hover:bg-indigo-600/40 text-indigo-300 font-heading font-bold text-[10px]">
+                                + AI เติม 5 คำ
+                            </button>
+                            <button onclick="startTrackQuizDrill('${t.id}')" class="flex-1 py-1 px-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/35 text-amber-300 font-heading font-bold text-[10px]">
+                                📝 แบบฝึกหัด
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function aiPopulateTrackWords(trackId) {
+            const meta = VOCAB_TRACK_META.find(t => t.id === trackId);
+            const btn = document.getElementById(`btn-pop-${trackId}`);
+            if (!meta || !btn) return;
+            btn.disabled = true; btn.textContent = '⏳...';
+
+            const existing = appState.vocab.map(v => v.word.toLowerCase());
+            const trackDesc = {
+                ox3000: 'Oxford 3000 core high-frequency vocabulary for Thai high school students',
+                ox5000: 'Oxford 5000 advanced C1/B2 vocabulary frequently tested in Thai A-Level 82 Eng',
+                somsri: 'Kru Somsri famous Thai English tutor vocabulary group with Thai rhyming/synonym memory hooks',
+                suphawat: 'Dr. Suphawat academic and exam-oriented vocabulary frequently tested in Thai A-Level / TCAS',
+                reading: 'Academic reading passage vocabulary (news, science, economics) for A-Level 82 Eng'
+            }[trackId];
+
+            const schema = {
+                type: "ARRAY",
+                items: {
+                    type: "OBJECT",
+                    properties: {
+                        word: { type: "STRING" }, ipa: { type: "STRING" }, pos: { type: "STRING" },
+                        meaning: { type: "STRING" }, engDef: { type: "STRING" },
+                        synonyms: { type: "ARRAY", items: { type: "STRING" } },
+                        antonyms: { type: "ARRAY", items: { type: "STRING" } },
+                        collocations: { type: "ARRAY", items: { type: "STRING" } },
+                        exampleEn: { type: "STRING" }, exampleTh: { type: "STRING" },
+                        roots: { type: "STRING" }, mnemonic: { type: "STRING" }
+                    },
+                    required: ["word", "ipa", "pos", "meaning", "engDef", "synonyms", "antonyms", "collocations", "exampleEn", "exampleTh", "roots", "mnemonic"]
+                }
+            };
+
+            try {
+                const items = await callGemini({
+                    prompt: `Generate 5 distinct English vocabulary cards from "${trackDesc}". Exclude these words: ${existing.join(', ')}. Include US IPA, Thai meaning, English definition, synonyms, antonyms, collocations, A-Level level example sentence + Thai translation, roots in Thai, and Thai mnemonic (if Kru Somsri style, include catchy Thai synonym rhythm).`,
+                    schema
+                });
+                items.forEach((it, idx) => {
+                    appState.vocab.unshift({
+                        id: `v_${trackId}_${Date.now()}_${idx}`, track: trackId,
+                        word: it.word, ipa: it.ipa, pos: it.pos, meaning: it.meaning, engDef: it.engDef,
+                        altPos: null, synonyms: it.synonyms, antonyms: it.antonyms, collocations: it.collocations,
+                        examples: [{ en: it.exampleEn, th: it.exampleTh }],
+                        roots: it.roots, mnemonic: it.mnemonic, status: 'forgot'
+                    });
+                });
+                saveState();
+                fcGoalFilter = trackId;
+                renderVocabView();
+                showToast(`✨ เติมศัพท์ชุด "${meta.title}" เพิ่ม 5 คำแล้ว!`, 'success');
+            } catch (e) {
+                showToast('ไม่สามารถเติมคำศัพท์ได้ในขณะนี้', 'error');
+            } finally {
+                btn.disabled = false; btn.textContent = '+ AI เติม 5 คำ';
+            }
+        }
+
+        function startTrackQuizDrill(trackId) {
+            fcGoalFilter = trackId;
+            switchVocabTab('minigame');
+            startVocabMiniGame('cloze', trackId);
+        }
+
+        function toggleOneHandedMode() {
+            oneHandedActive = !oneHandedActive;
+            document.getElementById('btn-one-handed').textContent = `📱 โหมดมือเดียว: ${oneHandedActive ? 'เปิด' : 'ปิด'}`;
+            const controls = document.getElementById('fc-rating-controls');
+            if (oneHandedActive) {
+                controls.className = 'fixed bottom-16 inset-x-3 z-30 grid grid-cols-3 gap-2 app-card p-2.5 rounded-2xl border shadow-2xl';
+            } else {
+                controls.className = 'grid grid-cols-3 gap-2.5';
+            }
+        }
+
+        function setFCFilter(f) {
+            fcFilter = f;
+            fcIdx = 0;
+            document.getElementById('fcf-due').className = f === 'due' ? 'px-3 py-1 rounded-lg text-xs font-heading font-bold bg-amber-400 text-slate-950' : 'px-3 py-1 rounded-lg text-xs font-heading font-semibold app-subtle border';
+            document.getElementById('fcf-all').className = f === 'all' ? 'px-3 py-1 rounded-lg text-xs font-heading font-bold bg-amber-400 text-slate-950' : 'px-3 py-1 rounded-lg text-xs font-heading font-semibold app-subtle border';
+            renderVocabView();
+        }
+
+        function getFCDeck() {
+            const byTrack = fcGoalFilter === 'ALL'
+                ? appState.vocab
+                : appState.vocab.filter(v => (v.track || 'ox3000') === fcGoalFilter);
+            const pool = byTrack.length ? byTrack : appState.vocab;
+            const due = pool.filter(v => v.status !== 'mastered');
+            return fcFilter === 'due' && due.length ? due : pool;
+        }
+
+        function flipFC() {
+            document.getElementById('fc-inner').classList.toggle('rotate-y-180');
+        }
+        function nextFC() {
+            const deck = getFCDeck();
+            fcIdx = (fcIdx + 1) % deck.length;
+            renderVocabView();
+        }
+        function prevFC() {
+            const deck = getFCDeck();
+            fcIdx = (fcIdx - 1 + deck.length) % deck.length;
+            renderVocabView();
+        }
+
+        function rateFC(status) {
+            const deck = getFCDeck();
+            const card = deck[fcIdx];
+            if (card) {
+                card.status = status;
+                saveState();
+                showToast(status === 'mastered' ? '🟢 ยอดเยี่ยม! จำแม่นแล้ว' : '📌 เก็บเข้าคิวทวนซ้ำและแต่งเรื่องอ่านแล้ว');
+                nextFC();
+            }
+        }
+
+        function renderFCBack(c, useAlt = false) {
+            const activePos = useAlt && c.altPos ? c.altPos.pos : c.pos;
+            const activeMean = useAlt && c.altPos ? c.altPos.meaning : c.meaning;
+            const activeDef = useAlt && c.altPos ? c.altPos.engDef : c.engDef;
+
+            document.getElementById('fc-back-content').innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-eng font-bold text-xs">${activePos}</span>
+                        ${c.altPos ? `<button onclick="fcAltMode=!fcAltMode; renderFCBack(getFCDeck()[fcIdx], fcAltMode)" class="px-2.5 py-1 rounded-full app-subtle border text-[11px] font-heading font-bold text-indigo-300 hover:border-indigo-400">ใช้เป็น ${useAlt ? c.pos : c.altPos.pos} ได้ด้วย ></button>` : ''}
+                    </div>
+                    <button onclick="flipFC()" class="text-xs opacity-65 underline">พลิกกลับ</button>
+                </div>
+
+                <!-- Meaning Box (Thai + English Definition) -->
+                <div class="p-3.5 rounded-2xl app-subtle border space-y-1">
+                    <div class="font-heading font-extrabold text-xl text-amber-300">${activeMean}</div>
+                    <div class="font-eng text-xs opacity-80">${activeDef || ''}</div>
+                </div>
+
+                <!-- Synonyms & Antonyms Pills -->
+                <div class="space-y-1">
+                    <div class="text-[11px] font-heading font-bold opacity-70">ความหมายใกล้เคียง / ตรงข้าม (แตะเพื่อฟัง/เพิ่มคำ)</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${(c.synonyms || []).map(s => `<button onclick="speakAmerican('${s}'); openInstantVocabCapture('${s}')" class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-eng text-xs font-semibold">${s}</button>`).join('')}
+                        ${(c.antonyms || []).map(a => `<button onclick="speakAmerican('${a}')" class="px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-eng text-xs font-semibold">≠ ${a}</button>`).join('')}
+                    </div>
+                </div>
+
+                <!-- Collocations -->
+                ${c.collocations?.length ? `
+                <div class="space-y-1">
+                    <div class="text-[11px] font-heading font-bold opacity-70">ตัวอย่างกลุ่มคำ (Collocations)</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${c.collocations.map(col => `<button onclick="speakAmerican('${col}')" class="px-2.5 py-1 rounded-full app-subtle border font-eng text-xs hover:border-sky-400">🔊 ${col}</button>`).join('')}
+                    </div>
+                </div>` : ''}
+
+                <!-- Roots & Mnemonic -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="p-2.5 rounded-xl app-subtle border">
+                        <div class="font-heading font-bold text-indigo-300 text-[11px]">🌱 รากศัพท์ (Roots)</div>
+                        <div class="mt-0.5">${c.roots || '-'}</div>
+                    </div>
+                    <div class="p-2.5 rounded-xl app-subtle border">
+                        <div class="font-heading font-bold text-amber-300 text-[11px]">💡 เทคนิคจำ (Mnemonic)</div>
+                        <div class="mt-0.5">${c.mnemonic || '-'}</div>
+                    </div>
+                </div>
+
+                <!-- Example Sentences -->
+                <div class="space-y-1.5">
+                    <div class="text-[11px] font-heading font-bold opacity-70">ตัวอย่างประโยค</div>
+                    ${(c.examples || []).map(ex => `
+                        <div onclick="speakAmerican(\`${ex.en.replace(/`/g, "'")}\`)" class="p-2.5 rounded-xl app-subtle border cursor-pointer hover:border-indigo-400 space-y-0.5">
+                            <div class="font-eng text-xs font-medium">${ex.en.replace(new RegExp(`(${c.word})`, 'gi'), '<span class="text-rose-400 font-bold">$1</span>')}</div>
+                            <div class="text-[11px] opacity-75">${ex.th}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function renderVocabView() {
+            renderVocabGoalTracks();
+            const byTrack = fcGoalFilter === 'ALL'
+                ? appState.vocab
+                : appState.vocab.filter(v => (v.track || 'ox3000') === fcGoalFilter);
+            const due = byTrack.filter(v => v.status !== 'mastered');
+            document.getElementById('fc-due-num').textContent = due.length;
+            document.getElementById('fc-all-num').textContent = byTrack.length;
+
+            const deck = getFCDeck();
+            if (fcIdx >= deck.length) fcIdx = 0;
+            const c = deck[fcIdx];
+            fcAltMode = false;
+            document.getElementById('fc-inner').classList.remove('rotate-y-180');
+
+            if (c) {
+                const meta = VOCAB_TRACK_META.find(t => t.id === (c.track || 'ox3000'));
+                document.getElementById('fc-idx-label').textContent = `${fcIdx + 1} / ${deck.length}`;
+                document.getElementById('fc-front-badge').textContent = `${meta ? meta.badge : ''} • ${c.status === 'mastered' ? '🟢 จำแม่น' : c.status === 'unsure' ? '🟡 พอคุ้น' : '🔴 ลืม/ต้องทวน'}`;
+                document.getElementById('fc-front-word').textContent = c.word;
+                document.getElementById('fc-front-ipa').textContent = `${c.ipa || ''} • (${c.pos})`;
+                document.getElementById('fc-front-ctx').textContent = c.examples?.[0]?.en || '';
+                renderFCBack(c, false);
+            }
+
+            document.getElementById('vocab-list-scroll').innerHTML = byTrack.map(v => {
+                const m = VOCAB_TRACK_META.find(t => t.id === (v.track || 'ox3000'));
+                return `
+                <div onclick="fcFilter='all'; fcIdx=getFCDeck().findIndex(x=>x.id==='${v.id}'); renderVocabView();" class="cursor-pointer p-2.5 rounded-xl app-subtle border hover:border-amber-400 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="text-[10px] ${m?.color || 'opacity-70'} mr-1">[${m?.title || 'Oxford'}]</span>
+                        <strong class="font-eng">${v.word}</strong> <span class="opacity-75">${v.meaning}</span>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-heading font-bold ${v.status === 'mastered' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}">${v.status === 'mastered' ? 'แม่น' : 'ทวน'}</span>
+                </div>
+            `;
+            }).join('');
+        }
+
+        // Swipe Gesture for Flashcards on iPad/Mobile
+        let touchStartX = 0;
+        document.getElementById('fc-touch-zone').addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+        document.getElementById('fc-touch-zone').addEventListener('touchend', e => {
+            const diff = e.changedTouches[0].screenX - touchStartX;
+            if (Math.abs(diff) > 55) {
+                if (diff < 0) nextFC();
+                else prevFC();
+            }
+        }, { passive: true });
+
+        // Instant Vocab Capture (from Exam or Synonym pill)
+        function openInstantVocabCapture(word = '', contextSentence = '') {
+            document.getElementById('cap-word-input').value = word;
+            document.getElementById('cap-context-sentence').textContent = contextSentence || 'พิมพ์คำศัพท์ด้านบนเพื่อสร้างการ์ดพร้อมประโยคตัวอย่างอัตโนมัติ';
+            document.getElementById('cap-ai-preview').innerHTML = '';
+            window._pendingCaptureTrack = contextSentence ? 'reading' : (document.getElementById('new-vocab-track')?.value || 'ox3000');
+            openModal('vocab-capture-modal');
+            if (word) lookupCapturedWordWithAI();
+        }
+
+        async function lookupCapturedWordWithAI() {
+            const word = document.getElementById('cap-word-input').value.trim();
+            const ctx = document.getElementById('cap-context-sentence').textContent;
+            if (!word) return;
+            const btn = document.getElementById('btn-cap-lookup');
+            const prev = document.getElementById('cap-ai-preview');
+            btn.disabled = true; btn.textContent = '⏳...';
+            prev.innerHTML = '<div class="opacity-70">AI กำลังสร้างรากศัพท์ Synonyms และเทคนิคจำ...</div>';
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    ipa: { type: "STRING" }, pos: { type: "STRING" }, meaning: { type: "STRING" }, engDef: { type: "STRING" },
+                    altPos: { type: "OBJECT", properties: { pos: { type: "STRING" }, meaning: { type: "STRING" }, engDef: { type: "STRING" } } },
+                    synonyms: { type: "ARRAY", items: { type: "STRING" } },
+                    antonyms: { type: "ARRAY", items: { type: "STRING" } },
+                    collocations: { type: "ARRAY", items: { type: "STRING" } },
+                    exampleEn: { type: "STRING" }, exampleTh: { type: "STRING" },
+                    roots: { type: "STRING" }, mnemonic: { type: "STRING" }
+                },
+                required: ["ipa", "pos", "meaning", "engDef", "synonyms", "antonyms", "collocations", "exampleEn", "exampleTh", "roots", "mnemonic"]
+            };
+
+            try {
+                const res = await callGemini({
+                    prompt: `Generate a rich Thai A-Level English flashcard entry for the word "${word}". Context sentence: "${ctx}". Include US IPA, Thai meaning, English definition, optional secondary part of speech, synonyms, antonyms, collocations, example sentence + Thai translation, etymology roots in Thai, and a clever Thai mnemonic.`,
+                    schema
+                });
+                const cardObj = {
+                    id: 'v_' + Date.now(), track: window._pendingCaptureTrack || 'reading', word, ipa: res.ipa, pos: res.pos, meaning: res.meaning, engDef: res.engDef,
+                    altPos: res.altPos?.pos ? res.altPos : null,
+                    synonyms: res.synonyms, antonyms: res.antonyms, collocations: res.collocations,
+                    examples: [{ en: ctx.includes('พิมพ์คำศัพท์') ? res.exampleEn : ctx, th: res.exampleTh }],
+                    roots: res.roots, mnemonic: res.mnemonic, status: 'forgot'
+                };
+                window._pendingVocabCard = cardObj;
+
+                prev.innerHTML = `
+                    <div class="p-3.5 rounded-2xl app-subtle border space-y-2">
+                        <div class="font-heading font-bold text-base text-amber-300">${word} (${res.pos}) — ${res.meaning}</div>
+                        <div><strong>Synonyms:</strong> ${res.synonyms.join(', ')}</div>
+                        <div><strong>รากศัพท์:</strong> ${res.roots}</div>
+                        <div><strong>เทคนิคจำ:</strong> ${res.mnemonic}</div>
+                        <button onclick="confirmSaveCapturedCard()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-heading font-bold text-xs">
+                            💾 บันทึกลงคลังการ์ดศัพท์ทันที
+                        </button>
+                    </div>
+                `;
+            } catch (e) {
+                prev.innerHTML = '<div class="text-rose-400">เกิดข้อผิดพลาดในการแปลคำศัพท์</div>';
+            } finally {
+                btn.disabled = false; btn.textContent = 'แปล & สร้างการ์ด';
+            }
+        }
+
+        function confirmSaveCapturedCard() {
+            if (!window._pendingVocabCard) return;
+            appState.vocab.unshift(window._pendingVocabCard);
+            saveState();
+            closeModal('vocab-capture-modal');
+            showToast(`💾 เพิ่มคำว่า "${window._pendingVocabCard.word}" เข้าคลังแล้ว!`, 'success');
+        }
+
+        async function createVocabCardWithAI() {
+            const w = document.getElementById('new-vocab-input').value.trim();
+            if (!w) return;
+            const selectedTrack = document.getElementById('new-vocab-track')?.value || 'ox3000';
+            document.getElementById('new-vocab-input').value = '';
+            openInstantVocabCapture(w, '');
+            window._pendingCaptureTrack = selectedTrack;
+        }
+
+        // AI Contextual Reading
+        async function generateAIReadingFromDueWords() {
+            const btn = document.getElementById('btn-gen-vr');
+            btn.disabled = true; btn.textContent = '⏳ กำลังแต่งบทความ...';
+            const trackFilter = document.getElementById('vr-track-sel')?.value || 'ALL';
+            const trackPool = trackFilter === 'ALL' ? appState.vocab : appState.vocab.filter(v => (v.track || 'ox3000') === trackFilter);
+            const basePool = trackPool.length ? trackPool : appState.vocab;
+            const due = basePool.filter(v => v.status !== 'mastered');
+            const targets = (due.length ? due : basePool).slice(0, 6);
+            const genre = document.getElementById('vr-genre-sel').value;
+
+            const schema = {
+                type: "OBJECT",
+                properties: {
+                    title: { type: "STRING" },
+                    passage: { type: "STRING" },
+                    questions: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                stem: { type: "STRING" },
+                                choices: { type: "ARRAY", items: { type: "STRING" } },
+                                answerIdx: { type: "INTEGER" },
+                                explanation: { type: "STRING" }
+                            },
+                            required: ["stem", "choices", "answerIdx", "explanation"]
+                        }
+                    }
+                },
+                required: ["title", "passage", "questions"]
+            };
+
+            try {
+                const res = await callGemini({
+                    prompt: `Write an authentic Thai A-Level 82 Eng reading passage (${genre}, ~220 words) naturally incorporating these target vocabulary words: ${targets.map(t => t.word).join(', ')}. Include 3 comprehension questions with 4 choices and Thai explanations.`,
+                    schema
+                });
+
+                let highlightedText = res.passage;
+                targets.forEach(t => {
+                    const re = new RegExp(`\\b(${t.word}[a-z]*)\\b`, 'gi');
+                    highlightedText = highlightedText.replace(re, `<span onclick="speakAmerican('${t.word}'); showToast('${t.word}: ${t.meaning}')" class="px-1.5 py-0.5 rounded bg-amber-400/25 border-b-2 border-amber-400 text-amber-200 font-bold cursor-pointer">$1</span>`);
+                });
+
+                const grid = document.getElementById('vr-result-grid');
+                grid.classList.remove('hidden');
+                grid.innerHTML = `
+                    <div class="lg:col-span-7 app-card p-5 rounded-2xl border space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-eng font-bold text-base text-amber-300">${res.title}</h4>
+                            <button onclick="speakAmerican(\`${res.passage.replace(/`/g, "'")}\`)" class="px-3 py-1 rounded-lg bg-indigo-600/25 text-indigo-300 text-xs font-bold">🔊 ฟังเสียงบทความ</button>
+                        </div>
+                        <p class="font-eng text-sm leading-relaxed">${highlightedText}</p>
+                        <div class="text-[11px] opacity-70">* แตะที่คำไฮไลต์สีเหลืองเพื่อฟังเสียงอเมริกันและดูคำแปล</div>
+                    </div>
+                    <div class="lg:col-span-5 app-card p-5 rounded-2xl border space-y-4">
+                        <h4 class="font-heading font-bold text-sm">📝 แบบฝึกหัดความเข้าใจจากบทความ</h4>
+                        ${res.questions.map((q, qi) => `
+                            <div class="p-3 rounded-xl app-subtle border space-y-2 text-xs">
+                                <div class="font-eng font-bold">${qi + 1}. ${q.stem}</div>
+                                <div class="space-y-1">
+                                    ${q.choices.map((c, ci) => `
+                                        <button onclick="this.parentElement.nextElementSibling.classList.remove('hidden')" class="w-full text-left p-2 rounded-lg app-card border hover:border-amber-400 font-eng">${c}</button>
+                                    `).join('')}
+                                </div>
+                                <div class="hidden p-2 rounded bg-emerald-500/20 text-emerald-300">เฉลยข้อ ${q.answerIdx + 1}: ${q.explanation}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาดในการสร้างบทความ', 'error');
+            } finally {
+                btn.disabled = false; btn.textContent = '✨ แต่งบทความทวนศัพท์';
+            }
+        }
+
+        // 30-Second Mini-Games
+        let mgInterval = null;
+        function startVocabMiniGame(mode, trackId = null) {
+            clearInterval(mgInterval);
+            const activeTrack = trackId || fcGoalFilter;
+            const arenaBox = document.getElementById('minigame-arena');
+            let timeLeft = 30;
+            let score = 0;
+
+            const renderRound = () => {
+                const trackWords = activeTrack === 'ALL' ? appState.vocab : appState.vocab.filter(v => (v.track || 'ox3000') === activeTrack);
+                const pool = trackWords.length ? [...trackWords] : [...appState.vocab];
+                const target = pool[Math.floor(Math.random() * pool.length)];
+                const distractors = appState.vocab.filter(w => w.id !== target.id).slice(0, 3);
+                while (distractors.length < 3) distractors.push({ meaning: 'ความสับสน', synonyms: ['delay'] });
+
+                let promptHTML = '';
+                let options = [];
+
+                if (mode === 'synonym') {
+                    const correctSyn = target.synonyms?.[0] || target.meaning;
+                    promptHTML = `<div class="text-xs opacity-70">เลือกคำพ้อง (Synonym) ของคำว่า:</div><div class="font-eng font-extrabold text-3xl text-indigo-300">${target.word}</div>`;
+                    options = [
+                        { label: correctSyn, ok: true },
+                        ...distractors.map(d => ({ label: d.synonyms?.[0] || d.word || 'obstruct', ok: false }))
+                    ];
+                } else if (mode === 'cloze') {
+                    const sentence = (target.examples?.[0]?.en || `The team tried to ${target.word} the issue.`).replace(new RegExp(target.word, 'gi'), '________');
+                    promptHTML = `<div class="text-xs opacity-70">เติมคำศัพท์ให้สมบูรณ์:</div><div class="font-eng font-semibold text-base">${sentence}</div>`;
+                    options = [
+                        { label: target.word, ok: true },
+                        ...distractors.map(d => ({ label: d.word || 'fluctuate', ok: false }))
+                    ];
+                } else {
+                    speakAmerican(target.word);
+                    promptHTML = `<div class="text-xs opacity-70">ฟังเสียงสำเนียงอเมริกันแล้วเลือกความหมาย:</div><button onclick="speakAmerican('${target.word}')" class="px-4 py-2 rounded-full bg-amber-400 text-slate-950 font-bold text-sm">🔊 ฟังเสียงอีกครั้ง</button>`;
+                    options = [
+                        { label: target.meaning, ok: true },
+                        ...distractors.map(d => ({ label: d.meaning, ok: false }))
+                    ];
+                }
+
+                options.sort(() => Math.random() - 0.5);
+
+                arenaBox.innerHTML = `
+                    <div class="flex justify-between text-xs font-heading font-bold">
+                        <span class="text-amber-400">⏱️ เหลือเวลา: <span id="mg-time">${timeLeft}</span> วิ</span>
+                        <span class="text-emerald-400">คะแนน: ${score}</span>
+                    </div>
+                    <div class="py-3 space-y-2">${promptHTML}</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg mx-auto">
+                        ${options.map(opt => `
+                            <button onclick="window._mgPick(${opt.ok})" class="p-3 rounded-xl app-card border hover:border-amber-400 font-semibold text-sm">${opt.label}</button>
+                        `).join('')}
+                    </div>
+                `;
+            };
+
+            window._mgPick = (ok) => {
+                if (ok) { score++; showToast('+1 ถูกต้อง!', 'success'); }
+                else showToast('ยังไม่ใช่ ลองข้อถัดไป!', 'error');
+                renderRound();
+            };
+
+            renderRound();
+            mgInterval = setInterval(() => {
+                timeLeft--;
+                const tEl = document.getElementById('mg-time');
+                if (tEl) tEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(mgInterval);
+                    arenaBox.innerHTML = `<div class="space-y-2"><div class="text-2xl font-heading font-extrabold text-amber-400">🏁 หมดเวลา 30 วินาที!</div><div class="text-sm">คุณทำได้ทั้งหมด <strong>${score}</strong> คะแนน</div></div>`;
+                }
+            }, 1000);
+        }
+
+        // --- 13. ANTI-TRAP VAULT VIEW ---
+        function renderVaultView() {
+            const query = (document.getElementById('vault-search-input')?.value || '').toLowerCase();
+            const list = appState.questions.filter(q => {
+                const isTrap = q.flaggedReview || (q.antiTrapNote && q.antiTrapNote.trim());
+                if (!isTrap) return false;
+                if (!query) return true;
+                return (q.antiTrapNote || '').toLowerCase().includes(query) || q.stem.toLowerCase().includes(query) || q.subtopic.toLowerCase().includes(query);
+            });
+
+            const container = document.getElementById('vault-list-container');
+            if (!list.length) {
+                container.innerHTML = `<div class="col-span-2 app-card p-8 rounded-2xl border text-center text-xs opacity-70">ยังไม่มีรายการจุดกันตายที่ตรงกับคำค้นหา — ลองจดโน้ตหรือปักหมุด "🎲 เดาถูก" ในหน้าฝึกทำข้อสอบได้เลยครับ</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(q => {
+                const lastTry = q.retryHistory?.[q.retryHistory.length - 1];
+                return `
+                    <div class="app-card p-4 rounded-2xl border space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[11px] font-heading font-bold">${BLUEPRINT[q.subject].name} • ${q.subtopic}</span>
+                            ${lastTry ? `<span class="text-[11px] opacity-75">ล่าสุด: ${lastTry.correct ? '🟢 ถูก' : '🔴 ผิด'} (${lastTry.sec} วิ)</span>` : ''}
+                        </div>
+                        <div class="text-xs font-semibold line-clamp-2">${q.stem}</div>
+                        <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+                            📌 <strong>จุดกันตายของฉัน:</strong> ${q.antiTrapNote || 'ปักหมุดรอทำซ้ำ (ยังไม่ได้จดโน้ต)'}
+                        </div>
+                        <button onclick="retryVaultQuestion('${q.id}')" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-heading font-bold">
+                            🔁 นำข้อนี้กลับมาทำซ้ำ (เทียบสถิติ)
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function retryVaultQuestion(qId) {
+            const q = appState.questions.find(x => x.id === qId);
+            if (!q) return;
+            curSubject = q.subject;
+            switchView('exam');
+            filteredQuestions = [q];
+            curQIndex = 0;
+            renderCurrentQuestion();
+        }
+
+        // --- 14. IMPORT OLD EXAMS (PDF/IMAGE/TEXT) & BACKUP SYNC ---
+        let uploadedInlinePart = null;
+
+        function handleExamFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const base64Data = reader.result.split(',')[1];
+                uploadedInlinePart = { inlineData: { mimeType: file.type, data: base64Data } };
+                document.getElementById('imp-file-status').textContent = `✅ แนบไฟล์สำเร็จ: ${file.name} — กดปุ่มด้านล่างเพื่อสกัดข้อสอบ`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function extractExamFromTextOrFile() {
+            const rawText = document.getElementById('imp-raw-text').value.trim();
+            if (!rawText && !uploadedInlinePart) {
+                showToast('กรุณาอัปโหลดไฟล์ PDF/รูปภาพ หรือวางข้อความข้อสอบก่อนครับ', 'error');
+                return;
+            }
+            const btn = document.getElementById('btn-extract-exam');
+            btn.disabled = true; btn.textContent = '⏳ AI กำลังอ่านและแยกข้อสอบ...';
+
+            const sub = document.getElementById('imp-subject').value;
+            const yearTag = document.getElementById('imp-year-tag').value.trim() || 'IMPORTED';
+            const bp = BLUEPRINT[sub];
+
+            const schema = {
+                type: "ARRAY",
+                items: {
+                    type: "OBJECT",
+                    properties: {
+                        passage: { type: "STRING" },
+                        stem: { type: "STRING" },
+                        choices: { type: "ARRAY", items: { type: "STRING" } },
+                        answerIdx: { type: "INTEGER" },
+                        explanation: { type: "STRING" }
+                    },
+                    required: ["passage", "stem", "choices", "answerIdx", "explanation"]
+                }
+            };
+
+            try {
+                const items = await callGemini({
+                    prompt: `Extract multiple-choice exam questions from the provided content for Thai A-Level ${bp.name}. Return up to 5 questions with passage/context, stem, choices, answerIdx (0-based), and detailed Thai explanation.`,
+                    schema,
+                    inlinePart: uploadedInlinePart
+                });
+
+                items.forEach((it, idx) => {
+                    appState.questions.unshift({
+                        id: `q_imp_${Date.now()}_${idx}`, subject: sub,
+                        part: bp.parts[0].id, subtopic: bp.parts[0].subs[0],
+                        level: 2, yearTag, ...it, clueSentenceIdx: 0, hint: '', antiTrapNote: '', flaggedReview: false, retryHistory: []
+                    });
+                });
+
+                saveState();
+                uploadedInlinePart = null;
+                document.getElementById('imp-raw-text').value = '';
+                closeModal('import-sync-modal');
+                curSubject = sub;
+                switchView('exam');
+                showToast(`🎉 นำเข้าข้อสอบเก่าสำเร็จ ${items.length} ข้อ!`, 'success');
+            } catch (e) {
+                showToast('ไม่สามารถอ่านไฟล์หรือข้อความนี้ได้ กรุณาลองใหม่', 'error');
+            } finally {
+                btn.disabled = false; btn.textContent = '✨ สกัดเป็นข้อสอบฝึกทำ + ใช้เป็นต้นแบบ AI (Style Cloning)';
+            }
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ALevel_Prep_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            showToast('📤 ส่งออกไฟล์สำรองข้อมูลเรียบร้อย!', 'success');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const imported = JSON.parse(reader.result);
+                    if (imported.vocab && imported.questions) {
+                        appState = { ...appState, ...imported };
+                        saveState();
+                        renderDashboard();
+                        closeModal('import-sync-modal');
+                        showToast('📥 นำเข้าข้อมูลและซิงก์สำเร็จ!', 'success');
+                    }
+                } catch (e) {
+                    showToast('ไฟล์ไม่ถูกต้อง', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- 15. CUSTOM MOCK & STAMINA ---
+        function launchCustomMock(mode) {
+            closeModal('mock-builder-modal');
+            switchView('exam');
+            if (mode === 'traps') {
+                const traps = appState.questions.filter(q => q.flaggedReview || q.antiTrapNote);
+                filteredQuestions = traps.length ? traps : appState.questions;
+            } else {
+                filteredQuestions = [...appState.questions].sort(() => Math.random() - 0.5);
+            }
+            curQIndex = 0;
+            renderCurrentQuestion();
+            showToast('🧩 เริ่มชุดสอบผสมแล้ว!');
+        }
+
+        function startStaminaSession(label) {
+            closeModal('stamina-modal');
+            timerMode = 'exam90';
+            timerSec = 90 * 60;
+            updateTimerDisplay();
+            if (!timerRunning) toggleTimerRun();
+            switchView('exam');
+            showToast(`🏋️ เริ่มโหมดซ้อมความอึด: ${label}`);
+        }
+
+        // --- BOOTSTRAP ---
+        window.onload = function () {
+            loadState();
+            initFirebaseFromStorage();
+            updateAuthUI();
+            renderDashboard();
+            updateTimerDisplay();
+            safeCreateIcons();
+        };
+    </script>
+</body>
+</html>
